@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 import { readerIntro, type Reader } from '@/lib/copy'
 import { ReaderArt } from '../reader-art'
 
-export function ReaderIntroScreen({ reader, onDone }: { reader: Reader; onDone: () => void }) {
+export function ReaderIntroScreen({ reader, situation, onDone }: { reader: Reader; situation: string; onDone: () => void }) {
   useEffect(() => {
     const t = setTimeout(onDone, readerIntro.durationMs)
     return () => clearTimeout(t)
@@ -23,7 +23,7 @@ export function ReaderIntroScreen({ reader, onDone }: { reader: Reader; onDone: 
         </div>
         <div className="rounded-2xl bg-foreground px-5 py-4 text-white">
           <p className="text-[13px] leading-5 font-medium text-white/75">{readerIntro.situationLabel}</p>
-          <p className="text-xl leading-8 font-bold text-balance">{readerIntro.situation}</p>
+          <p className="text-xl leading-8 font-bold text-balance">{situation}</p>
         </div>
       </section>
     </main>

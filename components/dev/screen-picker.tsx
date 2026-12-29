@@ -2,11 +2,12 @@
 
 import { useState } from 'react'
 import { LayoutGrid, X } from 'lucide-react'
-import { SCREEN_LIST, devMenu, readers, type ReaderId, type ScreenId } from '@/lib/copy'
+import { SCREEN_LIST, devMenu, readers, type ScreenId } from '@/lib/copy'
+import type { ReaderId } from '@/lib/room-types'
 import { cn } from '@/lib/utils'
 import { ReaderFace } from '@/components/gwansang/reader-art'
 
-/** 디자인 확인용 메뉴. 실제 배포 전에 이 컴포넌트와 game.tsx의 사용처만 지우면 된다. */
+/** 디자인 확인용 메뉴. /preview에서만 쓴다. */
 export function ScreenPicker({
   current,
   isHost,
@@ -14,6 +15,7 @@ export function ScreenPicker({
   onRoleChange,
   readerId,
   onReaderChange,
+  children,
 }: {
   current: ScreenId
   isHost: boolean
@@ -21,6 +23,7 @@ export function ScreenPicker({
   onRoleChange: (isHost: boolean) => void
   readerId: ReaderId
   onReaderChange: (id: ReaderId) => void
+  children?: React.ReactNode
 }) {
   const [open, setOpen] = useState(false)
 
@@ -72,6 +75,7 @@ export function ScreenPicker({
               ))}
             </div>
           </fieldset>
+          {children}
           <ul className="overflow-y-auto py-1">
             {SCREEN_LIST.map((s) => (
               <li key={s.id}>

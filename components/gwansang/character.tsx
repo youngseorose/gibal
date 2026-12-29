@@ -1,4 +1,4 @@
-import type { Look, SceneId } from '@/lib/copy'
+import { LOOK_VALUES, SCENE_VALUES, type Look, type SceneId } from '@/lib/room-types'
 import { cn } from '@/lib/utils'
 
 const src = (part: string) => `/friends/${part}.webp`
@@ -21,8 +21,17 @@ const frontParts = (l: Look) => [
   `hair-${l.hair}-${l.hairColor}-front`,
 ]
 
-export const sceneSources = (scene: SceneId, look: Look) =>
-  [`scene-${scene}-bg`, `scene-${scene}-body`, `scene-${scene}-front`, ...backParts(look), ...frontParts(look)].map(src)
+/** 모든 그림 부품의 주소 */
+export const allFriendSources = [
+  ...SCENE_VALUES.flatMap((s) => [`scene-${s}-bg`, `scene-${s}-body`, `scene-${s}-front`]),
+  ...LOOK_VALUES.hair.flatMap((h) => LOOK_VALUES.hairColor.flatMap((c) => [`hair-${h}-${c}-back`, `hair-${h}-${c}-front`])),
+  ...LOOK_VALUES.brow.map((v) => `brow-${v}`),
+  ...LOOK_VALUES.eyes.map((v) => `eyes-${v}`),
+  ...LOOK_VALUES.mouth.map((v) => `mouth-${v}`),
+  'face',
+  'glasses',
+  'box',
+].map(src)
 
 function Layers({ parts }: { parts: string[] }) {
   return parts.map((p) => (

@@ -2,17 +2,21 @@
 
 import { useRef, useState } from 'react'
 import { Minus, Play, Plus } from 'lucide-react'
-import { MAX_PEOPLE, MIN_PEOPLE, headcountLine, start } from '@/lib/copy'
+import { headcountLine, start } from '@/lib/copy'
+import { MAX_PEOPLE, MIN_PEOPLE } from '@/lib/room-types'
 import { ActionButton } from '../ink-button'
 import { Card, ScreenFrame } from '../frame'
 import { Mascot } from '../mascot'
 
 export function StartScreen({
+  busy = false,
   headcount,
   onHeadcountChange,
   onCreate,
   onJoin,
 }: {
+  /** 서버의 답을 기다리는 동안 두 번 눌리지 않게 한다 */
+  busy?: boolean
   headcount: number
   onHeadcountChange: (n: number) => void
   onCreate: () => void
@@ -48,13 +52,13 @@ export function StartScreen({
         <p aria-live="polite" className="rounded-xl bg-soft px-4 py-3 text-[15px] font-semibold">
           {`“${headcountLine(headcount)}”`}
         </p>
-        <ActionButton onClick={onCreate}>
+        <ActionButton onClick={onCreate} disabled={busy}>
           {start.create}
           <Play className="size-4 fill-current" aria-hidden="true" />
         </ActionButton>
       </Card>
 
-      <JoinBox onJoin={onJoin} />
+      <JoinBox busy={busy} onJoin={onJoin} />
     </ScreenFrame>
   )
 }
@@ -76,7 +80,7 @@ function StepButton({
   )
 }
 
-function JoinBox({ onJoin }: { onJoin: (code: string) => void }) {
+function JoinBox({ busy, onJoin }: { busy: boolean; onJoin: (code: string) => void }) {
   const [digits, setDigits] = useState(['', '', '', ''])
   const refs = useRef<(HTMLInputElement | null)[]>([])
   const code = digits.join('')
@@ -102,7 +106,7 @@ function JoinBox({ onJoin }: { onJoin: (code: string) => void }) {
         className="flex flex-col gap-3"
         onSubmit={(e) => {
           e.preventDefault()
-          if (code.length === 4) onJoin(code)
+          if (code.length === 4 && !busy) onJoin(code)
         }}
       >
         <div className="flex justify-between gap-2">
@@ -125,7 +129,7 @@ function JoinBox({ onJoin }: { onJoin: (code: string) => void }) {
             />
           ))}
         </div>
-        <ActionButton type="submit" variant="secondary" disabled={code.length !== 4}>
+        <ActionButton type="submit" variant="secondary" disabled={busy || code.length !== 4}>
           {start.join}
         </ActionButton>
       </form>
