@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { DEFAULT_PEOPLE, ROOM_CODE, readers, resultCards, seats, type ErrorAction, type Look, type Player, type ReaderId, type ScreenId } from '@/lib/copy'
+import { DEFAULT_PEOPLE, EMPTY_DRAFT, ROOM_CODE, readers, resultCards, seats, type ErrorAction, type PhotoDraft, type Player, type ReaderId, type ScreenId } from '@/lib/copy'
 import { ScreenPicker } from '@/components/dev/screen-picker'
 import { sceneSources } from './character'
 import { ErrorScreen } from './screens/error-screen'
@@ -27,14 +27,11 @@ export function Game() {
   const [readerId, setReaderId] = useState<ReaderId>('dosa')
   const reader = readers.find((r) => r.id === readerId) ?? readers[0]
 
-  // 내가 고른 모양은 첫 번째 자리와 첫 번째 카드에 들어간다. 나머지는 가짜 친구.
+  // 내 이름은 첫 번째 자리와 첫 번째 카드에 들어간다. 나머지와 생김새는 AI를 붙이기 전까지 가짜다.
+  const [draft, setDraft] = useState<PhotoDraft>(EMPTY_DRAFT)
   const [player, setPlayer] = useState<Player | null>(null)
-  const mine = useCallback(
-    (look: Look): Look => (player ? { ...look, hair: player.hair, hairColor: player.hairColor, glasses: player.glasses } : look),
-    [player],
-  )
-  const mySeats = seats.map((s, i) => (i === 0 && s.look ? { ...s, name: player?.name ?? s.name, look: mine(s.look) } : s))
-  const myCards = resultCards.map((c, i) => (i === 0 ? { ...c, name: player?.name ?? c.name, look: mine(c.look) } : c))
+  const mySeats = seats.map((s, i) => (i === 0 ? { ...s, name: player?.name ?? s.name } : s))
+  const myCards = resultCards.map((c, i) => (i === 0 ? { ...c, name: player?.name ?? c.name } : c))
   const sources = [reader.image, ...myCards.flatMap((c) => sceneSources(c.scene, c.look))].join(' ')
 
   // 공개 순간에 그림이 늦게 뜨지 않도록 대기 화면부터 미리 받아 둔다
@@ -93,6 +90,9 @@ export function Game() {
           <PhotoScreen
             roomCode={ROOM_CODE}
             takenNames={OTHER_NAMES}
+            draft={draft}
+            onDraftChange={setDraft}
+            onPhotoError={() => go('E9')}
             onSubmit={(p) => {
               setPlayer(p)
               go('2B')
@@ -100,7 +100,7 @@ export function Game() {
           />
         )
       case '2B':
-        return <MeasuringScreen look={mine(resultCards[0].look)} onDone={toWaiting} />
+        return <MeasuringScreen look={resultCards[0].look} onDone={toWaiting} />
       case '3A':
       case '3B':
         return (
@@ -130,6 +130,7 @@ export function Game() {
             onNewRoom={() => {
               setRevealCount(resultCards.length)
               setPlayer(null)
+              setDraft(EMPTY_DRAFT)
               go('1A')
             }}
           />

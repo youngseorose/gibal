@@ -28,7 +28,6 @@ export function MeasuringScreen({ look, onDone }: { look: Look; onDone: () => vo
           <p key={step} aria-live="polite" className="animate-fade-step text-2xl leading-9 font-extrabold text-balance">
             {measuring.steps[step]}
           </p>
-          <p className="text-[15px] font-medium text-sub">{measuring.notice}</p>
         </div>
       </section>
     </ScreenFrame>

@@ -6,8 +6,8 @@ import { ScreenFrame } from '../frame'
 import { Mascot, MascotSleep } from '../mascot'
 import { ActionButton } from '../ink-button'
 
-/** 사진을 다시 고르면 되는 두 화면만 깨어 있고, 방에 못 들어가거나 연결이 끊기면 잔다. */
-const AWAKE: ErrorId[] = ['E3', 'E4']
+/** 사진을 다시 고르면 되는 화면만 깨어 있고, 방에 못 들어가거나 연결이 끊기면 잔다. */
+const AWAKE: ErrorId[] = ['E3', 'E4', 'E9']
 
 export function ErrorScreen({ id, onAction }: { id: ErrorId; onAction: (action: Exclude<ErrorAction, null>) => void }) {
   const err = errors[id]

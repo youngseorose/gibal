@@ -10,7 +10,7 @@ export type ScreenId =
   | '4B'
   | ErrorId
 
-export type ErrorId = 'E1' | 'E2' | 'E3' | 'E4' | 'E5' | 'E6' | 'E7' | 'E8'
+export type ErrorId = 'E1' | 'E2' | 'E3' | 'E4' | 'E5' | 'E6' | 'E7' | 'E8' | 'E9'
 
 export type HairStyle = 'short' | 'bob' | 'long' | 'tied' | 'curly' | 'hat'
 export type HairColor = 'black' | 'brown' | 'light'
@@ -25,8 +25,13 @@ export type Look = {
   mouth: 'open' | 'smile' | 'smirk' | 'tight'
 }
 
-/** 사진 넣기 화면에서 고른 것 */
-export type Player = { name: string } & Pick<Look, 'hair' | 'hairColor' | 'glasses'>
+/** 사진 넣기 화면에서 적은 것. 생김새는 AI가 사진에서 본다. */
+export type Player = { name: string }
+
+export type ConsentId = 'self' | 'adult' | 'send'
+/** 화면을 오가도 남아 있어야 하는 입력값 */
+export type PhotoDraft = { name: string; consents: Record<ConsentId, boolean> }
+export const EMPTY_DRAFT: PhotoDraft = { name: '', consents: { self: false, adult: false, send: false } }
 
 export const ROOM_CODE = '4827'
 export const MIN_PEOPLE = 2
@@ -52,6 +57,7 @@ export const SCREEN_LIST: { id: ScreenId; label: string }[] = [
   { id: 'E6', label: 'E6 이미 공개' },
   { id: 'E7', label: 'E7 인원 부족' },
   { id: 'E8', label: 'E8 연결 끊김' },
+  { id: 'E9', label: 'E9 사진 못 엶' },
 ]
 
 export const devMenu = {
@@ -88,6 +94,7 @@ export const roomCreated = {
   bubble: '방장이 될 상이었다.',
   roomLabel: '방 번호',
   revealNote: (n: number) => `${n}명이 모이면 공개돼요.`,
+  hostNote: '내 사진도 넣어야 “사진 안 넣은 사람 빼고 공개”를 누를 수 있어요.',
   copyInvite: '초대 문구 복사',
   copied: '복사 딸깍. 단톡방에 붙여넣으면 끝.',
   goPhoto: '내 사진 넣으러 가기',
@@ -104,39 +111,23 @@ export const photo = {
   photoEmpty: '아직 사진이 없어요',
   takePhoto: '사진 찍기',
   pickGallery: '갤러리에서 고르기',
-  hairLabel: '머리 모양',
-  hairColorLabel: '머리 색',
-  glassesLabel: '안경',
-  previewAlt: '고른 모양으로 그린 내 캐릭터',
   nameTaken: '이미 있는 이름이에요. 다른 이름을 써 주세요.',
   notice:
-    '사진은 보관하지 않아요. 본인 사진만 넣어 주세요. 사진은 이 폰에서만 읽어요. 캐릭터를 그리려고 얼굴 특징을 적은 짧은 글만 Google AI로 보내요.',
-  consent: '본인 사진이에요',
+    '사진은 관상을 보려고 Google AI로 보내요. 무료 시험판이라 Google이 사진을 제품 개선에 쓰거나 사람이 볼 수 있어요. 이 사이트는 사진을 저장하지 않고, 이름과 결과는 길어도 이틀 뒤 지워요.',
+  consentLabel: '확인',
+  consents: [
+    { id: 'self', label: '본인 사진이에요' },
+    { id: 'adult', label: '만 18세 이상이에요' },
+    { id: 'send', label: '사진을 Google AI로 보내는 데 동의해요' },
+  ] satisfies { id: ConsentId; label: string }[],
   submit: '사진 넣기',
   remainingPrefix: '아직 남은 것: ',
   ready: '넣은 뒤에는 바꿀 수 없어요.',
-  missing: { name: '이름', photo: '사진', hair: '머리 모양', consent: '체크' },
+  missing: { name: '이름', photo: '사진', consent: '체크' },
 }
-
-export const hairOptions: { id: HairStyle; label: string; line: string }[] = [
-  { id: 'short', label: '짧은 머리', line: '3분 만에 씻고 나올 상.' },
-  { id: 'bob', label: '단발', line: '기를까 말까 평생 고민할 상.' },
-  { id: 'long', label: '긴 머리', line: '머리 말리다 약속 늦을 상.' },
-  { id: 'tied', label: '묶은 머리', line: '묶는 순간 일 시작할 상.' },
-  { id: 'curly', label: '곱슬', line: '바람 불면 주인공 될 상.' },
-  { id: 'hat', label: '모자', line: '모자만 열 개 있을 상.' },
-]
-
-export const hairColorOptions: { id: HairColor; label: string }[] = [
-  { id: 'black', label: '검정' },
-  { id: 'brown', label: '갈색' },
-  { id: 'light', label: '밝은색' },
-]
-export const glassesOptions = ['있음', '없음'] as const
 
 export const measuring = {
   steps: ['눈썹 끝 높이 재는 중', '입꼬리 각도 재는 중', '턱선에 각도기 대는 중', '관상가 안경 닦는 중'],
-  notice: '사진은 이 폰에서만 읽어요.',
   durationMs: 3000,
 }
 
@@ -248,6 +239,8 @@ export type SceneId = 'leader' | 'snacker' | 'fire' | 'rescue'
 export type ResultCard = {
   caption: string
   name: string
+  /** AI가 지은 캐릭터 이름. 대신 쓰는 결과에서는 비운다. */
+  nickname?: string
   role: string
   basis: string
   /** 대사 안에 넣는 꼴 */
@@ -267,6 +260,7 @@ export const resultCards: ResultCard[] = [
   {
     caption: '길은 모르는데 앞장은 선다',
     name: '민수',
+    nickname: '섬마을 고집왕',
     role: '첫날부터 대장 행세할 상',
     basis: '눈썹 끝이 올라감',
     trait: '눈썹 끝이 올라간',
@@ -278,6 +272,7 @@ export const resultCards: ResultCard[] = [
   {
     caption: '식량이 왜 줄었을까요? (먹은 사람)',
     name: '지영',
+    nickname: '통조림 파수꾼',
     role: '비상식량을 몰래 먹을 상',
     basis: '입꼬리가 올라감',
     trait: '입꼬리가 올라간',
@@ -289,6 +284,7 @@ export const resultCards: ResultCard[] = [
   {
     caption: '불 붙이기 8시간째',
     name: '현우',
+    nickname: '장작 외길인생',
     role: '불 피우다 하루 다 보낼 상',
     basis: '눈썹이 곧음',
     trait: '눈썹이 곧은',
@@ -300,6 +296,7 @@ export const resultCards: ResultCard[] = [
   {
     caption: '여기요!!! (갈매기였음)',
     name: '수진',
+    nickname: '갈매기 통신병',
     role: '종일 구조 신호만 보낼 상',
     basis: '눈이 동그람',
     trait: '눈이 동그란',
@@ -325,4 +322,5 @@ export const errors: Record<
   E6: { line: '버스 떠났다.', body: '이미 공개된 방이에요. 사진을 넣은 사람만 볼 수 있어요.', button: '시작으로', action: 'start', icon: 'bus' },
   E7: { line: '혼자 보는 관상은 거울이다.', body: '두 명이 안 모여서 방을 닫았어요.', button: '방 만들기', action: 'create', icon: 'mirror' },
   E8: { line: '신령님 와이파이가 끊겼다.', body: '연결이 끊겼어요. 다시 연결하고 있어요.', button: null, action: null, icon: 'wifi' },
+  E9: { line: '사진이 돌처럼 굳었다.', body: '사진을 열지 못했어요. 다른 사진으로 골라 주세요.', button: '사진 다시 고르기', action: 'photo', icon: 'face' },
 }

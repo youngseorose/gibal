@@ -20,8 +20,9 @@ export function ResultsScreen({ reader, cards, onNewRoom }: { reader: Reader; ca
 }
 
 function ResultCard({ card, reader }: { card: ResultCardData; reader: Reader }) {
+  const who = card.nickname ? `${card.name}, ${card.nickname}` : card.name
   return (
-    <section className="flex h-svh snap-start items-center p-4" aria-label={`${card.name}: ${card.role}`}>
+    <section className="flex h-svh snap-start items-center p-4" aria-label={`${who}: ${card.role}`}>
       <article className="animate-rise flex max-h-full w-full flex-col gap-3 rounded-3xl border border-line bg-card p-4 [container-type:inline-size]">
         <div className="flex flex-col items-start gap-2">
           <p className="rounded-full bg-sky-soft px-3 py-1 text-[13px] leading-5 font-semibold text-sub">{readerIntro.situation}</p>
@@ -38,9 +39,8 @@ function ResultCard({ card, reader }: { card: ResultCardData; reader: Reader }) 
         </div>
 
         <div className="flex flex-col gap-0.5 pt-1">
-          <p className="text-xl leading-8 font-extrabold">
-            {card.name}: {card.role}
-          </p>
+          <p className="text-[15px] leading-6 font-bold">{who}</p>
+          <p className="text-xl leading-7 font-extrabold">{card.role}</p>
           <p className="text-sm font-medium text-faint">{card.basis}</p>
         </div>
 

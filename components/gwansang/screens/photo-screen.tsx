@@ -2,12 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Camera, Check, ImageIcon } from 'lucide-react'
-import { NAME_MAX, glassesOptions, hairColorOptions, hairOptions, photo, type HairColor, type HairStyle, type Player } from '@/lib/copy'
+import { NAME_MAX, photo, type PhotoDraft, type Player } from '@/lib/copy'
 import { cn } from '@/lib/utils'
 import { EmptyPhotoFace } from '../art/misc'
-import { HairIcon } from '../art/hair-icon'
-import { CharacterHead } from '../character'
-import { Chip } from '../chip'
 import { Card, ScreenFrame } from '../frame'
 import { ActionButton } from '../ink-button'
 import { MascotSays } from '../speech-bubble'
@@ -15,18 +12,20 @@ import { MascotSays } from '../speech-bubble'
 export function PhotoScreen({
   roomCode,
   takenNames,
+  draft,
+  onDraftChange,
+  onPhotoError,
   onSubmit,
 }: {
   roomCode: string
   takenNames: string[]
+  draft: PhotoDraft
+  onDraftChange: (draft: PhotoDraft) => void
+  onPhotoError: () => void
   onSubmit: (player: Player) => void
 }) {
-  const [name, setName] = useState('')
+  const { name, consents } = draft
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
-  const [hair, setHair] = useState<HairStyle | null>(null)
-  const [hairColor, setHairColor] = useState<HairColor>('black')
-  const [glasses, setGlasses] = useState<string>(glassesOptions[1])
-  const [consent, setConsent] = useState(false)
   const cameraRef = useRef<HTMLInputElement>(null)
   const galleryRef = useRef<HTMLInputElement>(null)
 
@@ -36,11 +35,20 @@ export function PhotoScreen({
     }
   }, [photoUrl])
 
-  function pickFile(e: React.ChangeEvent<HTMLInputElement>) {
+  async function pickFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     e.target.value = ''
-    if (!file || !file.type.startsWith('image/')) return
-    setPhotoUrl(URL.createObjectURL(file))
+    if (!file) return
+    const url = URL.createObjectURL(file)
+    const img = new Image()
+    img.src = url
+    try {
+      await img.decode()
+      setPhotoUrl(url)
+    } catch {
+      URL.revokeObjectURL(url)
+      onPhotoError()
+    }
   }
 
   const trimmed = name.trim()
@@ -48,23 +56,19 @@ export function PhotoScreen({
   const missing = [
     (trimmed.length < 1 || nameTaken) && photo.missing.name,
     !photoUrl && photo.missing.photo,
-    !hair && photo.missing.hair,
-    !consent && photo.missing.consent,
+    !photo.consents.every((c) => consents[c.id]) && photo.missing.consent,
   ].filter(Boolean) as string[]
   const ready = missing.length === 0
-  const hairLine = hairOptions.find((h) => h.id === hair)?.line ?? photo.bubble
 
   return (
     <ScreenFrame topLabel={photo.roomTag(roomCode)}>
-      <MascotSays live className="py-1">
-        {hairLine}
-      </MascotSays>
+      <MascotSays className="py-1">{photo.bubble}</MascotSays>
 
       <form
         className="flex flex-col gap-3"
         onSubmit={(e) => {
           e.preventDefault()
-          if (ready && hair) onSubmit({ name: trimmed, hair, hairColor, glasses: glasses === glassesOptions[0] })
+          if (ready) onSubmit({ name: trimmed })
         }}
       >
         <Card className="flex flex-col gap-3">
@@ -74,7 +78,7 @@ export function PhotoScreen({
           <input
             id="player-name"
             value={name}
-            onChange={(e) => setName(e.target.value.slice(0, NAME_MAX))}
+            onChange={(e) => onDraftChange({ ...draft, name: e.target.value.slice(0, NAME_MAX) })}
             maxLength={NAME_MAX}
             placeholder={photo.namePlaceholder}
             autoComplete="nickname"
@@ -119,51 +123,33 @@ export function PhotoScreen({
         </fieldset>
         </Card>
 
-        <Card className="flex flex-col gap-6">
-          <div role="img" aria-label={photo.previewAlt} className="grid-sky flex h-44 items-center justify-center overflow-hidden rounded-xl">
-            <CharacterHead
-              look={{ hair: hair ?? 'short', hairColor, glasses: glasses === glassesOptions[0], brow: 'round', eyes: 'dot', mouth: 'smile' }}
-              className="h-[104%]"
-            />
-          </div>
-          <fieldset>
-            <legend className="mb-3 text-[17px] font-bold">{photo.hairLabel}</legend>
-            <div className="flex flex-wrap gap-2">
-              {hairOptions.map((opt) => (
-                <Chip key={opt.id} name="hair" value={opt.id} checked={hair === opt.id} onChange={() => setHair(opt.id)}>
-                  <HairIcon hair={opt.id} className="size-5" />
-                  {opt.label}
-                </Chip>
-              ))}
-            </div>
-          </fieldset>
-          <fieldset>
-            <legend className="mb-3 text-[17px] font-bold">{photo.hairColorLabel}</legend>
-            <div className="flex flex-wrap gap-2">
-              {hairColorOptions.map((opt) => (
-                <Chip key={opt.id} name="hair-color" value={opt.id} checked={hairColor === opt.id} onChange={() => setHairColor(opt.id)}>
-                  {opt.label}
-                </Chip>
-              ))}
-            </div>
-          </fieldset>
-          <ChipGroup legend={photo.glassesLabel} name="glasses" options={glassesOptions} value={glasses} onChange={setGlasses} />
-        </Card>
-
         <div className="flex flex-col gap-3">
-          <label className="flex min-h-14 rounded-2xl border border-line bg-card px-5 font-bold cursor-pointer items-center gap-3 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-foreground">
-            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="sr-only" />
-            <span
-              aria-hidden="true"
-              className={cn(
-                'flex size-6 shrink-0 items-center justify-center rounded-full border-2',
-                consent ? 'border-foreground bg-foreground' : 'border-faint',
-              )}
-            >
-              {consent && <Check className="size-4 text-white" strokeWidth={3} />}
-            </span>
-            {photo.consent}
-          </label>
+          <fieldset className="rounded-2xl border border-line bg-card px-5 py-2">
+            <legend className="sr-only">{photo.consentLabel}</legend>
+            {photo.consents.map((c) => (
+              <label
+                key={c.id}
+                className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg text-[15px] font-bold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-foreground"
+              >
+                <input
+                  type="checkbox"
+                  checked={consents[c.id]}
+                  onChange={(e) => onDraftChange({ ...draft, consents: { ...consents, [c.id]: e.target.checked } })}
+                  className="sr-only"
+                />
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'flex size-6 shrink-0 items-center justify-center rounded-full border-2',
+                    consents[c.id] ? 'border-foreground bg-foreground' : 'border-faint',
+                  )}
+                >
+                  {consents[c.id] && <Check className="size-4 text-white" strokeWidth={3} />}
+                </span>
+                {c.label}
+              </label>
+            ))}
+          </fieldset>
           <ActionButton type="submit" disabled={!ready} aria-describedby="photo-status">
             {photo.submit}
           </ActionButton>
@@ -173,32 +159,5 @@ export function PhotoScreen({
         </div>
       </form>
     </ScreenFrame>
-  )
-}
-
-function ChipGroup({
-  legend,
-  name,
-  options,
-  value,
-  onChange,
-}: {
-  legend: string
-  name: string
-  options: readonly string[]
-  value: string
-  onChange: (v: string) => void
-}) {
-  return (
-    <fieldset>
-      <legend className="mb-3 text-[17px] font-bold">{legend}</legend>
-      <div className="flex flex-wrap gap-2">
-        {options.map((opt) => (
-          <Chip key={opt} name={name} value={opt} checked={value === opt} onChange={() => onChange(opt)}>
-            {opt}
-          </Chip>
-        ))}
-      </div>
-    </fieldset>
   )
 }

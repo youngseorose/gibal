@@ -18,6 +18,7 @@ export function RoomCreatedScreen({ roomCode, headcount, onNext }: { roomCode: s
       <Card className="relative -mt-10 flex flex-col items-center gap-2 py-7">
         <p className="text-[76px] leading-none font-extrabold tracking-tight tabular-nums">{roomCode}</p>
         <p className="rounded-full bg-sky-soft px-4 py-1.5 text-sm font-semibold text-sub">{roomCreated.revealNote(headcount)}</p>
+        <p className="text-center text-[13px] leading-5 font-medium text-pretty text-sub">{roomCreated.hostNote}</p>
       </Card>
 
       <div className="flex flex-col gap-2 pt-1">
