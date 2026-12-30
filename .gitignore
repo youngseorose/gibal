@@ -25,3 +25,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Word 임시 파일
+~$*
+
+# 개인 제출용 시안
+/docs/*.html
