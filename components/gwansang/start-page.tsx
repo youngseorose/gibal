@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { DEFAULT_PEOPLE } from '@/lib/copy'
 import { createRoom, fetchRoom, saveInput, saveRecord } from '@/lib/room-client'
+import { Guestbook } from './guestbook'
 import { ErrorScreen } from './screens/error-screen'
 import { StartScreen } from './screens/start-screen'
 
@@ -57,7 +58,9 @@ export function StartPage() {
       {status === 'wrongCode' && <ErrorScreen id="E1" onAction={() => setStatus('ready')} />}
       {status === 'offline' && <ErrorScreen id="E8" onAction={() => {}} />}
       {(status === 'ready' || status === 'busy') && (
-        <StartScreen busy={status === 'busy'} headcount={headcount} onHeadcountChange={setHeadcount} onCreate={create} onJoin={join} />
+        <StartScreen busy={status === 'busy'} headcount={headcount} onHeadcountChange={setHeadcount} onCreate={create} onJoin={join}>
+          <Guestbook />
+        </StartScreen>
       )}
     </div>
   )

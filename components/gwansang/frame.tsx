@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { cn } from '@/lib/utils'
 
 export function TopBar({ label, action }: { label: string; action?: React.ReactNode }) {
@@ -10,12 +9,12 @@ export function TopBar({ label, action }: { label: string; action?: React.ReactN
   )
 }
 
-/** 맨 위 오른쪽에 두는 이동 링크 */
-export function TopLink({ href, children }: { href: string; children: React.ReactNode }) {
+/** 맨 위 오른쪽에 두는, 같은 화면 아래쪽으로 내려가는 링크 */
+export function TopLink({ href, children }: { href: `#${string}`; children: React.ReactNode }) {
   return (
-    <Link href={href} className="-mr-2 flex h-11 items-center rounded-full px-2 text-[15px] font-semibold text-sub hover:text-foreground">
+    <a href={href} className="-mr-2 flex h-11 items-center rounded-full px-2 text-[15px] font-semibold text-sub hover:text-foreground">
       {children}
-    </Link>
+    </a>
   )
 }
 

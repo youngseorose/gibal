@@ -1,9 +1,6 @@
-import type { Metadata } from 'next'
-import { GuestbookPage } from '@/components/gwansang/guestbook-page'
-import { guestbook } from '@/lib/copy'
+import { redirect } from 'next/navigation'
 
-export const metadata: Metadata = { title: `${guestbook.title} | 단톡방 관상 놀이` }
-
+/** 방명록은 시작 화면 아래로 옮겼다. 예전 주소로 와도 그 자리로 보낸다. */
 export default function Page() {
-  return <GuestbookPage />
+  redirect('/#guestbook')
 }

@@ -14,6 +14,7 @@ export function StartScreen({
   onHeadcountChange,
   onCreate,
   onJoin,
+  children,
 }: {
   /** 서버의 답을 기다리는 동안 두 번 눌리지 않게 한다 */
   busy?: boolean
@@ -21,9 +22,11 @@ export function StartScreen({
   onHeadcountChange: (n: number) => void
   onCreate: () => void
   onJoin: (code: string) => void
+  /** 아래로 내리면 이어지는 방명록 */
+  children?: React.ReactNode
 }) {
   return (
-    <ScreenFrame stars topLabel={start.title} topAction={<TopLink href="/guestbook">{guestbook.title}</TopLink>} className="short:gap-2 short:pb-3">
+    <ScreenFrame stars topLabel={start.title} topAction={children && <TopLink href="#guestbook">{guestbook.title}</TopLink>} className="short:gap-2 short:pb-3">
       <section className="grid-sky relative h-56 short:h-[164px] shrink-0 overflow-hidden rounded-2xl">
         <div className="relative z-10 flex h-full w-[52%] flex-col gap-2 py-6 pl-5 short:py-5">
           <h1 className="text-2xl leading-8 font-extrabold">{`“${start.bubble}”`}</h1>
@@ -59,6 +62,8 @@ export function StartScreen({
       </Card>
 
       <JoinBox busy={busy} onJoin={onJoin} />
+
+      {children}
     </ScreenFrame>
   )
 }

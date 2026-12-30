@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { MESSAGE_MAX, NICKNAME_MAX } from '@/lib/guestbook'
 import { createGuestbookService, WRITE_LIMIT, WRITE_WINDOW_SECONDS } from '@/lib/server/guestbook-service'
 import { memoryGuestbook } from '@/lib/server/guestbook-store'
 import { memoryStore } from '@/lib/server/room-store'
@@ -22,10 +23,10 @@ test('닉네임이 있어도 없어도 글을 남기고 최신순으로 읽는�
 
 test('빈 글, 긴 글, 글자가 아닌 값은 받지 않는다', async () => {
   const { service } = setup()
-  for (const bad of [null, {}, { message: ' \n ' }, { message: '\u0000' }, { message: 1 }, { message: '가'.repeat(201) }, { nickname: '가'.repeat(9), message: '글' }]) {
+  for (const bad of [null, {}, { message: ' \n ' }, { message: '\u0000' }, { message: 1 }, { message: '가'.repeat(MESSAGE_MAX + 1) }, { nickname: '가'.repeat(NICKNAME_MAX + 1), message: '글' }]) {
     assert.deepEqual(await service.write('a', bad), { ok: false, reason: 'invalid' })
   }
-  assert.ok((await service.write('a', { nickname: '가'.repeat(8), message: '가'.repeat(200) })).ok)
+  assert.ok((await service.write('a', { nickname: '가'.repeat(NICKNAME_MAX), message: '가'.repeat(MESSAGE_MAX) })).ok)
   const result = await service.write('a', { message: '앞\u0000뒤\r\n\n\n\n끝' })
   assert.ok(result.ok && result.entry.message === '앞뒤\n\n끝')
 })

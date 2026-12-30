@@ -274,12 +274,11 @@ export const errors: Record<
 
 export const guestbook = {
   title: '방명록',
-  home: '처음으로',
   nicknameLabel: '닉네임',
-  optional: '안 써도 돼요',
+  nicknamePlaceholder: '닉네임 (안 써도 돼요)',
   anonymous: '익명',
   messageLabel: '남길 말',
-  messagePlaceholder: '다녀간 흔적을 남겨 주세요',
+  messagePlaceholder: '별 안에 남길 말을 적어 주세요',
   notice: '누구나 볼 수 있고 계속 남아요. 남긴 뒤에는 고치거나 지울 수 없으니 개인정보는 쓰지 마세요.',
   submit: '남기기',
   done: '글을 남겼어요.',

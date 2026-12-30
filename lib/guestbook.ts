@@ -1,7 +1,8 @@
 /** 방명록에서 화면과 서버가 함께 쓰는 타입과 값 */
 
 export const NICKNAME_MAX = 8
-export const MESSAGE_MAX = 200
+/** 별 하나 안에 다 보이는 길이 */
+export const MESSAGE_MAX = 80
 
 export type GuestbookEntry = {
   id: string
