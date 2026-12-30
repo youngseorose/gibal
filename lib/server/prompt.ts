@@ -59,6 +59,12 @@ const SCENE_WORDS: Record<SceneId, string> = {
   snacker: '바위 뒤에서 통조림을 안고 있음',
   fire: '연기도 안 나는 장작에 나뭇가지를 비빔',
   rescue: '양손에 깃발을 들고, 머리 위로 갈매기가 날아감',
+  fishing: '바닷가에서 낚싯대로 장화를 낚아 올림',
+  castle: '커다란 모래성 옆에 앉아 삽을 들고 있음',
+  hammock: '야자나무 사이 해먹에 앉아 야자열매 음료를 듦',
+  crab: '집게를 든 꽃게에게 쫓겨 두 팔을 들고 달아남',
+  treasure: '구덩이 안에 서서 보물 지도와 삽을 들고 있음',
+  raft: '돛을 단 뗏목 위에서 노를 저음',
 }
 
 export type PromptInput = {

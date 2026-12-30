@@ -28,7 +28,7 @@ type Case = (typeof CASES)[number]
 function cardsFor(which: Case, readerId: ReaderId): RevealedCard[] {
   const count = which === '10명' ? 10 : 4
   return Array.from({ length: count }, (_, i) => {
-    const scene = SCENE_VALUES[i % 4]
+    const scene = SCENE_VALUES[i % SCENE_VALUES.length]
     const base = fallbackResult(readerId, scene)
     if (which === '대신 쓴 결과') return { ...base, no: i + 1, name: NAMES[i] }
     const long = which === '10명'
@@ -145,7 +145,7 @@ export function Preview({ query }: { query: { screen?: string; case?: string; re
   )
 }
 
-/** 머리 6 × 머리 색 3 × 안경 2 × 장면 4 = 144가지를 한눈에 본다 */
+/** 머리 6 × 머리 색 3 × 안경 2 × 장면 10 = 360가지를 한눈에 본다 */
 function CharacterGrid() {
   return (
     <div className="grid grid-cols-12 gap-1 bg-background p-2">

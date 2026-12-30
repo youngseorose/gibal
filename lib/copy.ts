@@ -224,6 +224,12 @@ const SCENE_WORD: Record<SceneId, string> = {
   snacker: '바위 뒤에서 통조림을 안고 있다',
   fire: '연기도 안 나는 장작에 나뭇가지를 비비고 있다',
   rescue: '양손에 깃발을 들고 있고 머리 위로 갈매기가 날아간다',
+  fishing: '낚싯대로 장화를 낚아 올리고 있다',
+  castle: '커다란 모래성 옆에 앉아 삽을 들고 있다',
+  hammock: '야자나무에 건 해먹에 앉아 야자열매 음료를 들고 있다',
+  crab: '꽃게에게 쫓겨 두 팔을 들고 달아나고 있다',
+  treasure: '구덩이 안에서 보물 지도와 삽을 들고 있다',
+  raft: '돛을 단 뗏목 위에서 노를 젓고 있다',
 }
 /** 그림을 못 보는 사람에게 읽어 주는 설명 */
 export const sceneAlt = (scene: SceneId, look: Look) => `${look.glasses ? '안경 쓴 ' : ''}${HAIR_WORD[look.hair]} 캐릭터가 ${SCENE_WORD[scene]}`

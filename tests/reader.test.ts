@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
 import { test } from 'node:test'
 import { ApiError } from '@google/genai'
-import { DEFAULT_LOOK, SCENE_VALUES } from '@/lib/room-types'
+import { DEFAULT_LOOK, MAX_PEOPLE, READER_IDS, SCENE_VALUES } from '@/lib/room-types'
+import { FALLBACK_ROLES, fallbackResult, leastUsedScene } from '@/lib/server/fallback'
 import type { Ask } from '@/lib/server/gemini'
 import { createReader, type ReadInput } from '@/lib/server/reader-ai'
 import { createRoomService } from '@/lib/server/room-service'
@@ -86,13 +88,26 @@ test('AI에게는 방에서 가장 덜 나온 장면만 보여준다', async () 
     return SCENE_VALUES.filter((scene) => prompt.includes(`- ${scene}: `))
   }
   assert.deepEqual(await offered([]), [...SCENE_VALUES])
-  assert.deepEqual(await offered(['leader', 'fire']), ['snacker', 'rescue'])
-  assert.deepEqual(await offered(['leader', 'snacker', 'fire', 'rescue', 'rescue']), ['leader', 'snacker', 'fire'])
+  assert.deepEqual(await offered(['leader', 'fire']), SCENE_VALUES.filter((s) => s !== 'leader' && s !== 'fire'))
+  assert.deepEqual(await offered([...SCENE_VALUES, 'rescue']), SCENE_VALUES.filter((s) => s !== 'rescue'))
 })
 
 test('준비된 결과는 방에서 덜 나온 장면을 쓴다', async () => {
   const { result } = setup(async () => '')
-  assert.equal((await result({ scenes: ['leader', 'snacker', 'rescue'] })).scene, 'fire')
+  assert.equal((await result({ scenes: SCENE_VALUES.filter((s) => s !== 'fire') })).scene, 'fire')
+})
+
+test('장면마다 그림 세 장과 서로 다른 준비된 결과가 있고, 꽉 찬 방에서도 겹치지 않는다', () => {
+  assert.ok(SCENE_VALUES.length >= MAX_PEOPLE)
+  for (const scene of SCENE_VALUES) {
+    for (const layer of ['bg', 'body', 'front']) assert.ok(existsSync(`public/friends/scene-${scene}-${layer}.webp`), `${scene} ${layer}`)
+    const { role, caption } = FALLBACK_ROLES[scene]
+    assert.ok(role.endsWith('상') && role.length <= 20 && caption.length <= 26, scene)
+    for (const readerId of READER_IDS) assert.ok(!hasBannedWords(fallbackResult(readerId, scene).quote) && !hasBannedWords(caption), scene)
+  }
+  const roles: string[] = []
+  for (let i = 0; i < MAX_PEOPLE; i++) roles.push(FALLBACK_ROLES[leastUsedScene(roles)].role)
+  assert.equal(new Set(roles).size, MAX_PEOPLE)
 })
 
 test('금지 표현은 모두 걸러지고 놀이에 쓸 말은 남는다', () => {

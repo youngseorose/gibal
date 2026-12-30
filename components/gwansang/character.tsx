@@ -9,6 +9,12 @@ const HEAD_AT: Record<SceneId, [number, number]> = {
   snacker: [528, 330],
   fire: [290, 290],
   rescue: [400, 370],
+  fishing: [286, 330],
+  castle: [540, 330],
+  hammock: [400, 318],
+  crab: [450, 306],
+  treasure: [400, 300],
+  raft: [500, 318],
 }
 
 const backParts = (l: Look) => [`hair-${l.hair}-${l.hairColor}-back`]

@@ -7,12 +7,23 @@ import { CharacterScene } from '../character'
 import { ActionButton } from '../ink-button'
 import { ReaderFace } from '../reader-art'
 
+const SKY = '#b3d9fe' // 파란 옷
+const PINK = '#ffc6d3' // 분홍 옷
+const GREEN = '#bce3cb' // 초록 옷
+const YELLOW = '#ffe08a' // 노란 옷
+
 /** 카드 바깥 바탕색. 장면 그림에 그려진 옷 색에 맞춘다. 장면은 서버에 저장되어 어느 폰에서나 같다. */
 const SCENE_COLOR: Record<SceneId, string> = {
-  leader: '#b3d9fe', // 파란 옷
-  snacker: '#ffc6d3', // 분홍 옷
-  fire: '#bce3cb', // 초록 옷
-  rescue: '#ffe08a', // 노란 옷
+  leader: SKY,
+  snacker: PINK,
+  fire: GREEN,
+  rescue: YELLOW,
+  fishing: SKY,
+  castle: PINK,
+  hammock: GREEN,
+  crab: YELLOW,
+  treasure: SKY,
+  raft: PINK,
 }
 
 const colorOf = (card?: RevealedCard) => ({ '--result-color': card && SCENE_COLOR[card.scene] }) as CSSProperties

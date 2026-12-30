@@ -11,7 +11,8 @@ export const LOOK_VALUES = {
 
 export type Look = { [K in keyof typeof LOOK_VALUES]: (typeof LOOK_VALUES)[K][number] } & { glasses: boolean }
 
-export const SCENE_VALUES = ['leader', 'snacker', 'fire', 'rescue'] as const
+/** 장면은 방의 최대 인원만큼 있다. 값마다 public/friends 안의 scene-* 그림 세 장과 짝이 맞는다. */
+export const SCENE_VALUES = ['leader', 'snacker', 'fire', 'rescue', 'fishing', 'castle', 'hammock', 'crab', 'treasure', 'raft'] as const
 export type SceneId = (typeof SCENE_VALUES)[number]
 
 export const READER_IDS = ['dosa', 'granny', 'mudang', 'eunuch', 'caster'] as const
