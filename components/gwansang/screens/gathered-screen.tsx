@@ -5,8 +5,8 @@ import { ScreenFrame } from '../frame'
 /** partial은 빼고 공개했을 때다 */
 export function GatheredScreen({ partial }: { partial: boolean }) {
   return (
-    <ScreenFrame className="pb-4">
-      <section className="grid-sky flex flex-1 flex-col items-center justify-center gap-8 rounded-2xl p-6 text-center">
+    <ScreenFrame stars className="pb-4">
+      <section className="flex flex-1 flex-col items-center justify-center gap-8 p-6 text-center">
         <SealedBox className="animate-rise w-full max-w-52" />
         <div className="flex flex-col gap-2">
           <p className="text-[26px] leading-[36px] font-extrabold text-balance">{`“${partial ? gathered.partialBubble : gathered.bubble}”`}</p>
@@ -14,7 +14,7 @@ export function GatheredScreen({ partial }: { partial: boolean }) {
             {gathered.status}
           </p>
         </div>
-        <p className="rounded-full bg-card px-5 py-2.5 text-[15px] font-semibold">{`“${gathered.bubble2}”`}</p>
+        <p className="rounded-full border border-line bg-card px-5 py-2.5 text-[15px] font-semibold">{`“${gathered.bubble2}”`}</p>
       </section>
     </ScreenFrame>
   )

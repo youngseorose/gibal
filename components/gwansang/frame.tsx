@@ -8,9 +8,20 @@ export function TopBar({ label }: { label: string }) {
   )
 }
 
-export function ScreenFrame({ children, className, topLabel }: { children: React.ReactNode; className?: string; topLabel?: string }) {
+export function ScreenFrame({
+  children,
+  className,
+  topLabel,
+  stars = false,
+}: {
+  children: React.ReactNode
+  className?: string
+  topLabel?: string
+  /** 회색 대신 별무늬 바탕을 깐다 */
+  stars?: boolean
+}) {
   return (
-    <div className="flex min-h-svh flex-col bg-background">
+    <div className={cn('flex min-h-svh flex-col', stars ? 'star-bg' : 'bg-background')}>
       {topLabel && <TopBar label={topLabel} />}
       <main className={cn('flex flex-1 flex-col gap-3 px-4 pb-8', !topLabel && 'pt-4', className)}>{children}</main>
     </div>

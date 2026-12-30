@@ -23,16 +23,16 @@ export function StartScreen({
   onJoin: (code: string) => void
 }) {
   return (
-    <ScreenFrame topLabel={start.title}>
-      <section className="grid-sky relative h-56 shrink-0 overflow-hidden rounded-2xl">
-        <div className="relative z-10 flex h-full w-[52%] flex-col gap-2 py-6 pl-5">
+    <ScreenFrame stars topLabel={start.title} className="short:gap-2 short:pb-3">
+      <section className="grid-sky relative h-56 short:h-[164px] shrink-0 overflow-hidden rounded-2xl">
+        <div className="relative z-10 flex h-full w-[52%] flex-col gap-2 py-6 pl-5 short:py-5">
           <h1 className="text-2xl leading-8 font-extrabold">{`“${start.bubble}”`}</h1>
           <p className="text-sm leading-5 font-medium text-sub">{start.description}</p>
         </div>
-        <Mascot className="animate-rise absolute top-6 -right-2 w-[166px]" />
+        <Mascot className="animate-rise absolute top-6 -right-2 w-[166px] short:top-4 short:right-1 short:w-[150px]" />
       </section>
 
-      <Card aria-labelledby="headcount-label" className="flex flex-col gap-4">
+      <Card aria-labelledby="headcount-label" className="flex flex-col gap-4 short:gap-2.5 short:p-4">
         <div className="flex items-center justify-between gap-3">
           <h2 id="headcount-label" className="text-[17px] font-bold">
             {start.headcountLabel}
@@ -49,7 +49,7 @@ export function StartScreen({
             </StepButton>
           </div>
         </div>
-        <p aria-live="polite" className="rounded-xl bg-soft px-4 py-3 text-[15px] font-semibold">
+        <p aria-live="polite" className="rounded-xl bg-soft px-4 py-3 text-[15px] font-semibold short:py-2">
           {`“${headcountLine(headcount)}”`}
         </p>
         <ActionButton onClick={onCreate} disabled={busy}>
@@ -98,12 +98,12 @@ function JoinBox({ busy, onJoin }: { busy: boolean; onJoin: (code: string) => vo
   }
 
   return (
-    <Card aria-labelledby="join-title" className="flex flex-col gap-4">
+    <Card aria-labelledby="join-title" className="flex flex-col gap-4 short:gap-2.5 short:p-4">
       <h2 id="join-title" className="text-[17px] font-bold">
         {start.joinTitle}
       </h2>
       <form
-        className="flex flex-col gap-3"
+        className="flex flex-col gap-3 short:gap-2.5"
         onSubmit={(e) => {
           e.preventDefault()
           if (code.length === 4 && !busy) onJoin(code)
@@ -125,7 +125,7 @@ function JoinBox({ busy, onJoin }: { busy: boolean; onJoin: (code: string) => vo
               onKeyDown={(e) => {
                 if (e.key === 'Backspace' && !d && i > 0) refs.current[i - 1]?.focus()
               }}
-              className="h-14 w-full min-w-0 rounded-xl border border-transparent bg-soft text-center text-2xl font-bold tabular-nums focus:border-foreground focus:bg-card"
+              className="h-14 short:h-12 w-full min-w-0 rounded-xl border border-transparent bg-soft text-center text-2xl font-bold tabular-nums focus:border-foreground focus:bg-card"
             />
           ))}
         </div>

@@ -11,11 +11,11 @@ export function ReaderIntroScreen({ reader, situation, onDone }: { reader: Reade
   }, [onDone])
 
   return (
-    <main className="grid-sky flex h-svh flex-col overflow-hidden">
+    <main className="star-bg flex h-svh flex-col overflow-hidden">
       <div className="flex min-h-0 flex-1 items-end justify-center px-4 pt-14">
         <ReaderArt reader={reader} className="animate-rise max-h-full w-full translate-y-6 object-contain object-bottom" />
       </div>
-      <section className="relative flex flex-col gap-4 rounded-t-[28px] bg-card px-6 pt-6 pb-8">
+      <section className="relative flex flex-col gap-4 rounded-t-[28px] border-t border-line bg-card px-6 pt-6 pb-8">
         <div className="flex flex-col items-start gap-1.5">
           <p className="rounded-full bg-sky-soft px-3 py-1 text-[13px] leading-5 font-bold text-sub">{readerIntro.label}</p>
           <h1 className="text-[28px] leading-9 font-extrabold">{reader.name}</h1>

@@ -38,9 +38,9 @@ export function WaitingScreen({
   const tooFew = done < MIN_PEOPLE
 
   return (
-    <ScreenFrame topLabel={waiting.roomTag(roomCode)}>
-      <Card className="flex items-center gap-5">
-        <SeatGauge done={done} total={headcount} className="w-28 shrink-0" />
+    <ScreenFrame stars topLabel={waiting.roomTag(roomCode)} className="pb-0">
+      <Card className="flex items-center gap-5 short:py-3">
+        <SeatGauge done={done} total={headcount} className="w-28 shrink-0 short:w-24" />
         <h1 aria-live="polite" className="text-xl leading-[30px] font-extrabold">
           {waiting.progress(done, headcount)}
         </h1>
@@ -53,14 +53,15 @@ export function WaitingScreen({
         {empty > 0 && <SeatRow key="empty" name={waiting.emptyName} status="empty" label={waiting.emptyLeft(empty)} />}
       </ul>
 
-      <section className="grid-sky flex items-center gap-3 rounded-2xl p-4">
-        <MascotSleep className="w-[46%] shrink-0" />
+      <section className="grid-sky flex items-center gap-3 rounded-2xl p-4 short:px-4 short:py-2">
+        <MascotSleep className="w-[46%] shrink-0 short:w-[27%]" />
         <p aria-live="polite" className="rounded-2xl rounded-bl-md bg-card px-4 py-3 text-[15px] leading-[22px] font-semibold text-pretty">
           {`“${line}”`}
         </p>
       </section>
 
-      <div className="mt-auto flex flex-col gap-2">
+      {/* 인원이 많아 목록이 길어도 버튼은 늘 보인다 */}
+      <div className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-2 bg-[linear-gradient(rgba(255,255,255,0),#ffffff_12px)] px-4 pt-3 pb-6 short:pb-4">
         <CopyInviteButton roomCode={roomCode} label={waiting.copyInvite} copiedLabel={waiting.copied} />
         {isHost && (
           <>
@@ -82,8 +83,8 @@ export function WaitingScreen({
 function SeatRow({ name, status, label }: { name: string; status: SeatStatus; label: string }) {
   const Icon = STATUS_ICON[status]
   return (
-    <li className="flex items-center gap-3 rounded-2xl border border-line bg-card px-4 py-2.5">
-      <SeatFace status={status} className="size-12 shrink-0" />
+    <li className="flex items-center gap-3 rounded-2xl border border-line bg-card px-4 py-2.5 short:py-1.5">
+      <SeatFace status={status} className="size-12 shrink-0 short:size-10" />
       <span className={cn('flex-1 font-bold', status === 'empty' && 'text-faint')}>{name}</span>
       <span
         className={cn(

@@ -93,6 +93,7 @@ export const photo = {
   photoEmpty: '아직 사진이 없어요',
   takePhoto: '사진 찍기',
   pickGallery: '갤러리에서 고르기',
+  pickAgain: '다시 고르기',
   nameTaken: '이미 있는 이름이에요. 다른 이름을 써 주세요.',
   notice:
     '사진은 관상을 보려고 Google AI로 보내요. 무료 시험판이라 Google이 사진을 제품 개선에 쓰거나 사람이 볼 수 있어요. 이 사이트는 사진을 저장하지 않고, 이름과 결과는 길어도 이틀 뒤 지워요.',
@@ -227,7 +228,7 @@ const SCENE_WORD: Record<SceneId, string> = {
 /** 그림을 못 보는 사람에게 읽어 주는 설명 */
 export const sceneAlt = (scene: SceneId, look: Look) => `${look.glasses ? '안경 쓴 ' : ''}${HAIR_WORD[look.hair]} 캐릭터가 ${SCENE_WORD[scene]}`
 
-export type ErrorIcon = 'door' | 'run' | 'face' | 'faces' | 'chair' | 'bus' | 'mirror' | 'wifi'
+export type ErrorIcon = 'door' | 'run' | 'shy' | 'faces' | 'chair' | 'bus' | 'mirror' | 'wifi' | 'stone'
 export type ErrorAction = 'start' | 'create' | 'photo' | 'rejoin' | null
 
 export const errors: Record<
@@ -236,11 +237,11 @@ export const errors: Record<
 > = {
   E1: { line: '문을 잘못 두드렸다.', body: '그런 방이 없어요. 번호를 다시 확인해 주세요.', button: '번호 다시 넣기', action: 'rejoin', icon: 'door' },
   E2: { line: '방이 야반도주했다.', body: '방이 사라졌어요. 새로 만들어 주세요.', button: '방 만들기', action: 'create', icon: 'run' },
-  E3: { line: '얼굴이 낯을 가린다.', body: '얼굴이 잘 안 보여요. 앞을 보고 찍은 사진으로 골라 주세요.', button: '사진 다시 고르기', action: 'photo', icon: 'face' },
+  E3: { line: '얼굴이 낯을 가린다.', body: '얼굴이 잘 안 보여요. 앞을 보고 찍은 사진으로 골라 주세요.', button: '사진 다시 고르기', action: 'photo', icon: 'shy' },
   E4: { line: '형이 왜 거기서 나와?', body: '얼굴이 여러 개 보여요. 혼자 나온 사진으로 골라 주세요.', button: '사진 다시 고르기', action: 'photo', icon: 'faces' },
   E5: { line: '의자가 방금 다 찼다.', body: '이미 다 모였어요.', button: '시작으로', action: 'start', icon: 'chair' },
   E6: { line: '버스 떠났다.', body: '이미 공개된 방이에요. 사진을 넣은 사람만 볼 수 있어요.', button: '시작으로', action: 'start', icon: 'bus' },
   E7: { line: '혼자 보는 관상은 거울이다.', body: '두 명이 안 모여서 방을 닫았어요.', button: '방 만들기', action: 'create', icon: 'mirror' },
   E8: { line: '신령님 와이파이가 끊겼다.', body: '연결이 끊겼어요. 다시 연결하고 있어요.', button: null, action: null, icon: 'wifi' },
-  E9: { line: '사진이 돌처럼 굳었다.', body: '사진을 열지 못했어요. 다른 사진으로 골라 주세요.', button: '사진 다시 고르기', action: 'photo', icon: 'face' },
+  E9: { line: '사진이 돌처럼 굳었다.', body: '사진을 열지 못했어요. 다른 사진으로 골라 주세요.', button: '사진 다시 고르기', action: 'photo', icon: 'stone' },
 }

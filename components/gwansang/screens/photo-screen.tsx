@@ -1,7 +1,7 @@
 'use client'
 
-import { useRef } from 'react'
-import { Camera, Check, ImageIcon } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { Camera, Check, ImageIcon, RotateCcw } from 'lucide-react'
 import { photo as text, type PhotoDraft } from '@/lib/copy'
 import { resizePhoto } from '@/lib/resize-photo'
 import { NAME_MAX } from '@/lib/room-types'
@@ -36,6 +36,8 @@ export function PhotoScreen({
   const { name, consents } = draft
   const cameraRef = useRef<HTMLInputElement>(null)
   const galleryRef = useRef<HTMLInputElement>(null)
+  /** 다시 고르기를 누르면 새 사진이 올 때까지 앞의 사진을 그대로 둔다 */
+  const [again, setAgain] = useState(false)
 
   async function pickFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -44,6 +46,7 @@ export function PhotoScreen({
     try {
       const blob = await resizePhoto(file)
       onPhotoChange({ blob, url: URL.createObjectURL(blob) })
+      setAgain(false)
     } catch {
       onPhotoError()
     }
@@ -59,7 +62,7 @@ export function PhotoScreen({
   const ready = missing.length === 0
 
   return (
-    <ScreenFrame topLabel={text.roomTag(roomCode)}>
+    <ScreenFrame stars topLabel={text.roomTag(roomCode)}>
       <MascotSays className="py-1">{text.bubble}</MascotSays>
 
       <form
@@ -105,6 +108,12 @@ export function PhotoScreen({
               </>
             )}
           </div>
+          {photo && !again ? (
+            <ActionButton variant="secondary" onClick={() => setAgain(true)}>
+              <RotateCcw className="size-5" aria-hidden="true" />
+              {text.pickAgain}
+            </ActionButton>
+          ) : (
           <div className="grid grid-cols-[2fr_3fr] gap-3">
             <ActionButton variant="secondary" className="px-2 whitespace-nowrap" onClick={() => cameraRef.current?.click()}>
               <Camera className="size-5" aria-hidden="true" />
@@ -115,6 +124,7 @@ export function PhotoScreen({
               {text.pickGallery}
             </ActionButton>
           </div>
+          )}
           <input ref={cameraRef} type="file" accept="image/*" capture="user" className="sr-only" tabIndex={-1} onChange={pickFile} aria-hidden="true" />
           <input ref={galleryRef} type="file" accept="image/*" className="sr-only" tabIndex={-1} onChange={pickFile} aria-hidden="true" />
           <p className="rounded-xl bg-sky-soft p-4 text-sm leading-[22px] text-sub text-pretty">{text.notice}</p>

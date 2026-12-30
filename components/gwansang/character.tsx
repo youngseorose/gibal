@@ -33,6 +33,10 @@ export const allFriendSources = [
   'box',
 ].map(src)
 
+/** 얼굴 그림의 주소를 뒤에서 앞으로 놓은 차례. blank면 눈썹, 눈, 입을 뺀다 */
+export const headLayers = (look: Look, blank = false) =>
+  [...backParts(look), ...frontParts(look)].filter((part) => !blank || !/^(brow|eyes|mouth)-/.test(part)).map(src)
+
 function Layers({ parts }: { parts: string[] }) {
   return parts.map((p) => (
     // eslint-disable-next-line @next/next/no-img-element

@@ -109,7 +109,7 @@ export function Preview({ query }: { query: { screen?: string; case?: string; re
               minutes={0}
               onRevealPartial={() => setScreen('3B')}
             />
-            {screen === '3B' && <RevealConfirmDialog count={seats.length} onCancel={() => setScreen('3A')} onConfirm={() => setScreen('3C')} />}
+            {screen === '3B' && <RevealConfirmDialog count={seats.length} headcount={which === '10명' ? 10 : 4} onCancel={() => setScreen('3A')} onConfirm={() => setScreen('3C')} />}
           </>
         )
       case '3C':

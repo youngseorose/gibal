@@ -2,6 +2,9 @@
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 
+/* 카드 기준인 360×640처럼 낮은 폰. 여백과 그림만 줄이고 글자는 그대로 둔다 */
+@custom-variant short (@media (max-height: 700px));
+
 @theme inline {
   --font-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 
@@ -83,6 +86,24 @@
     linear-gradient(90deg, rgb(255 255 255 / 0.38) 1px, transparent 1px);
   background-size: 28px 28px;
   background-position: 13px 13px;
+}
+
+/* 시작부터 관상가 등장까지의 별무늬 바탕. 결과 카드와 안내 화면에는 쓰지 않는다 */
+.star-bg {
+  background-color: #ffffff;
+  background-image: url('/star-bg.svg');
+  background-size: 420px auto;
+  background-position: 50% 0;
+  background-repeat: repeat;
+}
+
+/* 결과 카드 바깥 바탕. 색은 사람마다 --result-color로 넣는다 */
+.result-bg {
+  background-color: var(--result-color, #b3d9fe);
+  background-image: url('/star-bg-white.svg');
+  background-size: 420px auto;
+  background-position: 50% 0;
+  background-repeat: repeat;
 }
 
 @keyframes stamp-in {

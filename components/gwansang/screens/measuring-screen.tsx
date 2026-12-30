@@ -15,9 +15,9 @@ export function MeasuringScreen() {
   }, [])
 
   return (
-    <ScreenFrame className="pb-4">
-      <section className="grid-sky flex flex-1 flex-col items-center justify-center gap-8 rounded-2xl p-6 text-center">
-        <div className="rounded-full bg-card p-5">
+    <ScreenFrame stars className="pb-4">
+      <section className="flex flex-1 flex-col items-center justify-center gap-8 p-6 text-center">
+        <div className="rounded-full border border-line bg-card p-5">
           <MeasuringFace className="w-56" />
         </div>
         <div className="flex flex-col gap-2">

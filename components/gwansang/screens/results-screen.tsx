@@ -1,10 +1,24 @@
 'use client'
 
+import type { CSSProperties } from 'react'
 import { results, sceneAlt, type Reader } from '@/lib/copy'
-import type { RevealedCard } from '@/lib/room-types'
+import type { RevealedCard, SceneId } from '@/lib/room-types'
 import { CharacterScene } from '../character'
 import { ActionButton } from '../ink-button'
 import { ReaderFace } from '../reader-art'
+
+/** 카드 바깥 바탕색. 장면 그림에 그려진 옷 색에 맞춘다. 장면은 서버에 저장되어 어느 폰에서나 같다. */
+const SCENE_COLOR: Record<SceneId, string> = {
+  leader: '#b3d9fe', // 파란 옷
+  snacker: '#ffc6d3', // 분홍 옷
+  fire: '#bce3cb', // 초록 옷
+  rescue: '#ffe08a', // 노란 옷
+}
+
+const colorOf = (card?: RevealedCard) => ({ '--result-color': card && SCENE_COLOR[card.scene] }) as CSSProperties
+
+/** 바탕은 화면 끝까지 채우고 내용은 가운데 430px 안에 둔다 */
+const SIDE = 'px-[max(1rem,calc(50%-199px))]'
 
 export function ResultsScreen({
   reader,
@@ -17,13 +31,15 @@ export function ResultsScreen({
   cards: RevealedCard[]
   onNewRoom: () => void
 }) {
+  const last = cards.at(-1)
   return (
-    <main className="h-svh snap-y snap-mandatory overflow-y-auto bg-background">
+    <main className="mx-[calc(50%-50vw)] h-svh snap-y snap-mandatory overflow-y-auto">
       <h1 className="sr-only">{results.heading}</h1>
       {cards.map((card) => (
         <ResultCard key={card.no} card={card} reader={reader} situation={situation} />
       ))}
-      <section className="flex snap-end flex-col px-4 pt-4 pb-8">
+      {/* 마지막 카드의 바탕과 별무늬가 끊기지 않고 이어진다 */}
+      <section className={`result-bg flex snap-end flex-col pt-4 pb-8 ${SIDE}`} style={{ ...colorOf(last), backgroundPosition: '50% -100svh' }}>
         <ActionButton onClick={onNewRoom}>{results.newRoom}</ActionButton>
       </section>
     </main>
@@ -33,7 +49,7 @@ export function ResultsScreen({
 function ResultCard({ card, reader, situation }: { card: RevealedCard; reader: Reader; situation: string }) {
   const who = card.nickname ? `${card.name}, ${card.nickname}` : card.name
   return (
-    <section className="flex h-svh snap-start items-center p-4" aria-label={`${who}: ${card.role}`}>
+    <section className={`result-bg flex h-svh snap-start items-center py-4 ${SIDE}`} style={colorOf(card)} aria-label={`${who}: ${card.role}`}>
       <article className="animate-rise flex max-h-full w-full flex-col gap-3 rounded-3xl border border-line bg-card p-4 [container-type:inline-size]">
         <div className="flex flex-col items-start gap-2">
           <p className="rounded-full bg-sky-soft px-3 py-1 text-[13px] leading-5 font-semibold text-sub">{situation}</p>

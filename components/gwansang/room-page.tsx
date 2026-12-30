@@ -139,7 +139,7 @@ export function RoomPage({ code }: { code: string }) {
               minutes={(checkedAt - (loadRecord(code)?.seatedAt ?? checkedAt)) / 60_000}
               onRevealPartial={() => setConfirming(true)}
             />
-            {confirming && <RevealConfirmDialog count={view.seats.length} onCancel={() => setConfirming(false)} onConfirm={revealNow} />}
+            {confirming && <RevealConfirmDialog count={view.seats.length} headcount={view.headcount} onCancel={() => setConfirming(false)} onConfirm={revealNow} />}
           </>
         )
       case 'gathering':
