@@ -1,0 +1,5 @@
+# vercel 명령으로 배포할 때 올리지 않을 파일. 이 명령은 .gitignore를 따르지 않는다
+.env*
+/docs
+~$*
+*.tsbuildinfo
