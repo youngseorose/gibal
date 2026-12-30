@@ -17,10 +17,10 @@ const input = (name: string) => ({ name, consents: [true, true, true], photo: ne
 /** 시험에서는 Gemini를 부르지 않고 준비된 결과를 쓴다 */
 const prepared: ReadFace = async ({ readerId, used }) => ({ ok: true, result: fallbackResult(readerId, leastUsedScene(used.roles)) })
 
-function setup(options: { read?: ReadFace; store?: RoomStore; settleMs?: number } = {}) {
+function setup(options: { read?: ReadFace; store?: RoomStore; settleMs?: number; staleMs?: number } = {}) {
   const store = options.store ?? memoryStore()
   const clock = { now: Date.now() }
-  const service = createRoomService({ store, now: () => clock.now, settleMs: options.settleMs ?? 0, read: options.read ?? prepared })
+  const service = createRoomService({ store, now: () => clock.now, settleMs: options.settleMs ?? 0, staleMs: options.staleMs ?? 0, read: options.read ?? prepared })
   const make = async (headcount: number) => (await service.createRoom(HOST, headcount))!.code
   const room = async (code: string) => (await store.get<Room>(`room:${code}`))!
   const phase = async (code: string, who: string) => (await service.getRoom(code, who)).view.phase
@@ -61,7 +61,7 @@ test('공개 전 응답에는 관상가와 결과가 없다', async () => {
   const { service, make, room } = setup({ read: async () => ({ ok: true, result: result() }) })
   const code = await make(3)
   await service.takeSeat(code, HOST, input('민수'))
-  const text = JSON.stringify([await service.getRoom(code, HOST, true), await service.getRoom(code, id('x'))])
+  const text = JSON.stringify([await service.getRoom(code, HOST, { needCopy: true }), await service.getRoom(code, id('x'))])
   for (const secret of ['비밀대사', '비밀자막', '섬마을', '대장', 'leader', '무인도', (await room(code)).readerId, 'client-']) assert.ok(!text.includes(secret), secret)
 })
 
@@ -80,6 +80,59 @@ test('세 명이 동시에 넣기를 20번 되풀이해도 아무도 빠지지 �
     const { view } = await service.getRoom(code, HOST)
     assert.equal(view.phase, 'revealed')
     if (view.phase === 'revealed') assert.equal(view.cards.length, 4)
+  }))
+})
+
+/** 배포한 저장소처럼 방금 쓴 값을 lag 동안 가끔 옛것으로 돌려준다. 곳마다 읽은 값(없음도)을 잠시 기억한다 */
+function laggyStore(lag: number): RoomStore {
+  const truth = memoryStore()
+  const nodes = Array.from({ length: 3 }, () => new Map<string, { value: unknown; at: number }>())
+  const node = () => nodes[Math.floor(Math.random() * nodes.length)]
+  return {
+    async get<T>(key: string) {
+      await wait(Math.random() * 3)
+      const cache = node()
+      const kept = cache.get(key)
+      if (kept && Date.now() - kept.at < lag) return structuredClone(kept.value) as T | null
+      const value = await truth.get<T>(key)
+      cache.set(key, { value, at: Date.now() })
+      return value
+    },
+    async set(key, value, ttl) {
+      await truth.set(key, value, ttl)
+      node().set(key, { value: structuredClone(value), at: Date.now() })
+    },
+    async delete(key) {
+      await truth.delete(key)
+      node().set(key, { value: null, at: Date.now() })
+    },
+  }
+}
+
+test('저장소가 옛 값을 돌려줘도 방을 찾고, 동시에 넣은 네 명이 모두 같은 결과를 본다', async () => {
+  const lag = 80
+  await Promise.all(Array.from({ length: 40 }, async (_, round) => {
+    const read: ReadFace = async (request) => (await wait(Math.random() * 2 * lag), prepared(request))
+    const { service, make } = setup({ store: laggyStore(lag), settleMs: 6, staleMs: lag * 1.3, read })
+    const code = await make(4)
+    assert.equal((await service.getRoom(code, HOST)).view.phase, 'open', '방금 만든 방을 찾는다')
+    const people = [HOST, ...['b', 'c', 'd'].map(id)]
+    // 폰이 하는 일을 그대로 한다: 넣고, 확인하고, 자리가 없으면 사본으로 되살린다
+    const views = await Promise.all(people.map(async (who, i) => {
+      const seat = await service.takeSeat(code, who, input(`친구${i}`))
+      assert.ok(seat.ok, `${round}번째 판 ${i}번: ${seat.ok || seat.reason}`)
+      for (let tries = 0; tries < 60; tries++) {
+        const { view } = await service.getRoom(code, who, { seated: true })
+        if (view.phase === 'revealed') return view
+        if (view.phase === 'open' || view.phase === 'full') await service.restoreSeat(code, who, seat.copy)
+        else assert.ok(view.phase === 'waiting' || view.phase === 'gathering', view.phase)
+        await wait(lag / 2)
+      }
+      return assert.fail(`${round}번째 판이 공개되지 않는다`)
+    }))
+    for (const view of views) assert.deepEqual(view, views[0])
+    assert.deepEqual(views[0].cards.map((c) => c.name).sort(), ['친구0', '친구1', '친구2', '친구3'])
+    assert.equal((await service.getRoom(code, id('stranger'))).view.phase, 'locked')
   }))
 })
 

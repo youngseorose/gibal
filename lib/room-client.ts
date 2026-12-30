@@ -1,5 +1,5 @@
 import { EMPTY_DRAFT, type PhotoDraft } from './copy'
-import { CLIENT_HEADER, NEED_COPY_HEADER, type RoomResponse, type SeatResponse } from './room-types'
+import { CLIENT_HEADER, NEED_COPY_HEADER, SEATED_HEADER, type RoomResponse, type SeatResponse } from './room-types'
 
 /** 저장 공간이 막힌 브라우저에서도 창이 열려 있는 동안은 돌아가게 한다 */
 const memory = new Map<string, string>()
@@ -61,9 +61,14 @@ async function call<T>(path: string, init: RequestInit = {}, timeoutMs = 10_000)
 const post = (body?: unknown): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}) })
 
 export const createRoom = (headcount: number) => call<{ code: string }>('/api/rooms', post({ headcount }))
-export const fetchRoom = (code: string, needCopy = false) =>
-  call<RoomResponse>(`/api/rooms/${code}`, needCopy ? { headers: { [NEED_COPY_HEADER]: '1' } } : {})
-export const restoreSeat = (code: string, copy: string) => call<{ ok: boolean }>(`/api/rooms/${code}/restore`, post({ copy }))
+export function fetchRoom(code: string) {
+  const record = loadRecord(code)
+  const headers = new Headers()
+  if (record && !record.copy) headers.set(NEED_COPY_HEADER, '1')
+  if (record?.copy || record?.seatedAt) headers.set(SEATED_HEADER, '1')
+  return call<RoomResponse>(`/api/rooms/${code}`, { headers })
+}
+export const restoreSeat = (code: string, copy: string) => call<{ ok: boolean }>(`/api/rooms/${code}/restore`, post({ copy }), 20_000)
 export const closeRoom = (code: string) => call<{ ok: boolean }>(`/api/rooms/${code}/reveal`, post())
 
 export function sendPhoto(code: string, draft: PhotoDraft, photo: Blob) {

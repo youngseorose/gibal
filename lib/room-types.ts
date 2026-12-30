@@ -63,3 +63,5 @@ export type SeatResponse = { ok: true; copy: string } | { ok: false; reason: Sea
 export const CLIENT_HEADER = 'x-client-id'
 /** 사본을 잃어버린 폰이 다시 달라고 할 때 붙인다. */
 export const NEED_COPY_HEADER = 'x-need-copy'
+/** 이미 앉은 줄 아는 폰이 붙인다. 저장 공간이 늦을 때 서버가 "자리 없음"을 바로 믿지 않게 한다. */
+export const SEATED_HEADER = 'x-seated'

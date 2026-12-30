@@ -40,6 +40,16 @@ export type Decision =
   | { type: 'closed' }
   | { type: 'reveal'; seats: Seat[]; revealedAt: number }
 
+/** 한 사람이 두 자리에 적혔으면 하나만 남긴다. 결과가 있는 자리, 번호가 앞인 자리 차례로 고른다. */
+export function onePerPerson(seats: Seat[]): Seat[] {
+  const best = new Map<string, Seat>()
+  for (const seat of seats) {
+    const other = best.get(seat.clientId)
+    if (!other || (!other.result && seat.result)) best.set(seat.clientId, seat)
+  }
+  return seats.filter((s) => best.get(s.clientId) === s)
+}
+
 /** 그리는 중인 채 2분이 지난 자리를 준비된 결과로 채운다. 여러 폰이 함께 계산해도 답이 같다. */
 export function settleSeats(room: Room, seats: Seat[], now: number): Seat[] {
   const roles = seats.flatMap((s) => (s.result ? [s.result.role] : []))

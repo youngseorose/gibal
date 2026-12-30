@@ -15,6 +15,7 @@ import {
   HOST_NO,
   buildReveal,
   decide,
+  onePerPerson,
   seatNumbers,
   settleSeats,
   viewBeforeReveal,
@@ -29,15 +30,21 @@ import { lockSeat, unlockSeat } from './seat-copy'
 const SITUATION = '우리가 무인도에 떨어진다면?'
 /** 자리를 쓴 뒤 이만큼 기다렸다가 다시 읽어, 동시에 쓴 사람이 덮었는지 본다 */
 const SETTLE_MS = 150
+/**
+ * 쓴 값이 모든 곳에서 보일 때까지 걸리는 시간. Vercel Runtime Cache는 방금 쓴 값을 가끔 옛것으로 돌려준다.
+ * 2026년 12월 30일에 재 보니 길어야 1.9초였다. 되돌릴 수 없는 답(방 없음, 자리 없음)은 이만큼 다시 읽어 본 뒤에 준다.
+ */
+const STALE_MS = 2500
+const STALE_STEPS = 8
 
-type Deps = { store: RoomStore; now: () => number; read: ReadFace; settleMs: number }
+type Deps = { store: RoomStore; now: () => number; read: ReadFace; settleMs: number; staleMs: number }
 
 const roomKey = (code: string) => `room:${code}`
 const seatKey = (room: Room, no: number) => `seat:${room.id}:${no}`
 const resultKey = (room: Room) => `result:${room.id}`
 
 export function createRoomService(overrides: Partial<Deps> = {}) {
-  const deps: Deps = { store: roomStore(), now: Date.now, read: readFace, settleMs: SETTLE_MS, ...overrides }
+  const deps: Deps = { store: roomStore(), now: Date.now, read: readFace, settleMs: SETTLE_MS, staleMs: STALE_MS, ...overrides }
   const { store, now } = deps
 
   const roomTtl = (room: Room) => Math.max(1, Math.ceil((room.createdAt + 2 * DAY - now()) / 1000))
@@ -45,23 +52,36 @@ export function createRoomService(overrides: Partial<Deps> = {}) {
   const saveSeat = (room: Room, seat: Seat) => store.set(seatKey(room, seat.no), seat, roomTtl(room))
   const pause = () => new Promise((done) => setTimeout(done, deps.settleMs))
 
-  async function loadRoom(code: string) {
-    if (!/^\d{4}$/.test(code)) return null
+  /** 믿을 만한 값이 나올 때까지 다시 읽는다. 끝까지 안 나오면 마지막 값을 준다. */
+  async function readUntil<T>(read: () => Promise<T>, trusted: (value: T) => boolean): Promise<T> {
+    let value = await read()
+    for (let step = 0; deps.staleMs && step < STALE_STEPS && !trusted(value); step++) {
+      await new Promise((done) => setTimeout(done, deps.staleMs / STALE_STEPS))
+      value = await read()
+    }
+    return value
+  }
+
+  async function peekRoom(code: string) {
     const room = await store.get<Room>(roomKey(code))
     return room && now() < room.createdAt + 2 * DAY ? room : null
+  }
+
+  async function loadRoom(code: string) {
+    return /^\d{4}$/.test(code) ? readUntil(() => peekRoom(code), (room) => room !== null) : null
   }
 
   async function loadSeats(room: Room): Promise<Seat[]> {
     const numbers = Array.from({ length: room.headcount }, (_, i) => i + 1)
     const seats = await Promise.all(numbers.map((no) => store.get<Seat>(seatKey(room, no))))
-    return seats.filter((s) => s !== null)
+    return onePerPerson(seats.filter((s) => s !== null))
   }
 
   async function createRoom(clientId: string, headcount: number): Promise<{ code: string } | null> {
     if (!Number.isInteger(headcount) || headcount < MIN_PEOPLE || headcount > MAX_PEOPLE) return null
     for (let tries = 0; tries < 30; tries++) {
       const code = String(randomInt(10_000)).padStart(4, '0')
-      if (await loadRoom(code)) continue
+      if (await peekRoom(code)) continue
       const room: Room = {
         id: randomUUID(),
         code,
@@ -80,7 +100,7 @@ export function createRoomService(overrides: Partial<Deps> = {}) {
   }
 
   async function revealedView(room: Room, clientId: string, known?: RevealedSeat[]): Promise<RoomView> {
-    const all = known ?? (await store.get<RevealedSeat[]>(resultKey(room)))
+    const all = known ?? (await readUntil(() => store.get<RevealedSeat[]>(resultKey(room)), (saved) => saved !== null))
     if (!all || now() >= (room.revealedAt ?? 0) + DAY) return { phase: 'missing' }
     if (!all.some((s) => s.clientId === clientId)) return { phase: 'locked' }
     const cards = all.map(({ clientId: _hidden, ...card }) => card)
@@ -109,28 +129,48 @@ export function createRoomService(overrides: Partial<Deps> = {}) {
     return { view: viewBeforeReveal(room, seats, decision, clientId), seats }
   }
 
-  async function getRoom(code: string, clientId: string, needCopy = false): Promise<RoomResponse> {
-    const room = await loadRoom(code)
+  /** seated는 폰이 이미 앉은 줄 아는지다. 그러면 자리가 안 보여도 바로 믿지 않는다. */
+  async function getRoom(code: string, clientId: string, { needCopy = false, seated = false } = {}): Promise<RoomResponse> {
+    let room = await loadRoom(code)
     if (!room) return { view: { phase: 'missing' } }
-    const { view, seats } = await inspect(room, clientId)
+    const { view, seats } = await readUntil(
+      async () => {
+        room = (await peekRoom(code)) ?? room!
+        return inspect(room, clientId)
+      },
+      ({ view: { phase } }) => phase !== 'closed' && phase !== 'full' && !(seated && phase === 'open'),
+    )
     const mine = needCopy ? seats.find((s) => s.clientId === clientId && s.result) : undefined
     return mine ? { view, copy: lockSeat({ roomId: room.id, seat: mine }) } : { view }
   }
 
-  /** 빈자리에 쓰고, 잠시 뒤 다시 읽어 내 것이 맞을 때만 앉은 것으로 본다 (B3). */
+  /**
+   * 빈자리에 쓰고, 잠시 뒤 다시 읽어 남이 덮지 않았으면 앉은 것으로 본다 (B3).
+   * 이미 내 자리가 있으면 그 자리를 쓰고, 거기 확정된 결과가 있으면 바꾸지 않는다 (N2).
+   */
   async function claim(room: Room, seat: Omit<Seat, 'no'>, preferred?: number): Promise<Seat | null> {
-    const numbers = seatNumbers(room, seat.clientId)
-    if (preferred && numbers.includes(preferred)) numbers.unshift(preferred)
-    // 서로 덮어쓴 사람들이 다시 찾을 수 있게 두 바퀴 돈다
-    for (const no of [...numbers, ...numbers]) {
-      if (await store.get<Seat>(seatKey(room, no))) continue
-      const mine: Seat = { ...seat, no }
-      await saveSeat(room, mine)
-      await pause()
-      const saved = await store.get<Seat>(seatKey(room, no))
-      if (saved?.clientId === seat.clientId) return mine
+    const allowed = seatNumbers(room, seat.clientId)
+    const tryOnce = async () => {
+      const seats = await loadSeats(room)
+      const own = seats.find((s) => s.clientId === seat.clientId)?.no
+      for (const no of new Set([own, preferred, ...allowed])) {
+        if (!no || !allowed.includes(no)) continue
+        const there = await store.get<Seat>(seatKey(room, no))
+        // 두 자리에 적힌 사람의 남는 자리는 빈자리로 본다
+        const spare = there && seats.some((s) => s.clientId === there.clientId && s.no !== no)
+        if (there && there.clientId !== seat.clientId && !spare) continue
+        const result = (there?.clientId === seat.clientId && there.result) || seat.result
+        const mine: Seat = { ...seat, no, result }
+        await saveSeat(room, mine)
+        await pause()
+        // 아직 안 보이는 것(null)은 덮인 것이 아니다. 정말 지워졌으면 폰이 사본으로 되살린다 (N7)
+        const saved = await store.get<Seat>(seatKey(room, no))
+        if (!saved || saved.clientId === seat.clientId) return mine
+      }
+      return null
     }
-    return null
+    // 서로 덮어쓴 사람들이 다시 찾을 수 있게 적어도 두 번 돈다
+    return (await tryOnce()) ?? readUntil(tryOnce, (mine) => mine !== null)
   }
 
   /** 닫힌 방의 명단에서 뺀다. 얼굴 확인에 실패한 사람을 2분 동안 기다리지 않기 위해서다. */
@@ -181,17 +221,11 @@ export function createRoomService(overrides: Partial<Deps> = {}) {
       return fail(answer.reason)
     }
 
+    // 그리는 사이 남이 덮었으면 다른 자리로 옮기고, 안 되면 폰이 사본으로 되살린다 (N7).
+    // 2분이 지나 이미 확정됐으면 늦게 온 답은 버린다 (N2)
     const done: Seat = { ...seat, result: answer.result }
-    const current = await store.get<Seat>(seatKey(room, seat.no))
-    if (current?.clientId === clientId) {
-      // 2분이 지나 이미 확정됐으면 늦게 온 답은 버린다 (N2)
-      const kept = current.result ? current : done
-      if (kept === done) await saveSeat(room, done)
-      return { ok: true, copy: lockSeat({ roomId: room.id, seat: kept }) }
-    }
-    // 그리는 사이 자리가 지워졌다. 바로 다시 앉고, 안 되면 폰이 사본으로 되살린다 (N7)
-    const again = await claim(room, done)
-    return { ok: true, copy: lockSeat({ roomId: room.id, seat: again ?? done }) }
+    const kept = await claim(room, done, seat.no)
+    return { ok: true, copy: lockSeat({ roomId: room.id, seat: kept ?? done }) }
   }
 
   async function releaseSeat(room: Room, seat: Seat) {

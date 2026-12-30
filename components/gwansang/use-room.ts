@@ -26,7 +26,7 @@ export function useRoom(code: string) {
     const turn = ++latest.current
     try {
       const record = loadRecord(code)
-      let { view, copy } = await fetchRoom(code, Boolean(record && !record.copy))
+      let { view, copy } = await fetchRoom(code)
       // 앉았던 폰인데 자리가 없으면 사본으로 되살린다 (N7)
       if (record?.copy && (view.phase === 'open' || view.phase === 'full')) {
         const { ok } = await restoreSeat(code, record.copy)
