@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { SeatResult } from '@/lib/room-types'
 import { DEFAULT_LOOK } from '@/lib/room-types'
+import { fallbackResult, leastUsedScene } from '@/lib/server/fallback'
 import type { ReadFace } from '@/lib/server/reader-ai'
 import { DAY, type Room, type Seat } from '@/lib/server/room-rules'
 import { createRoomService } from '@/lib/server/room-service'
@@ -13,10 +14,13 @@ const HOST = id('host')
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 const input = (name: string) => ({ name, consents: [true, true, true], photo: new Uint8Array([1]) })
 
+/** 시험에서는 Gemini를 부르지 않고 준비된 결과를 쓴다 */
+const prepared: ReadFace = async ({ readerId, used }) => ({ ok: true, result: fallbackResult(readerId, leastUsedScene(used.roles)) })
+
 function setup(options: { read?: ReadFace; store?: RoomStore; settleMs?: number } = {}) {
   const store = options.store ?? memoryStore()
   const clock = { now: Date.now() }
-  const service = createRoomService({ store, now: () => clock.now, settleMs: options.settleMs ?? 0, ...(options.read && { read: options.read }) })
+  const service = createRoomService({ store, now: () => clock.now, settleMs: options.settleMs ?? 0, read: options.read ?? prepared })
   const make = async (headcount: number) => (await service.createRoom(HOST, headcount))!.code
   const room = async (code: string) => (await store.get<Room>(`room:${code}`))!
   const phase = async (code: string, who: string) => (await service.getRoom(code, who)).view.phase

@@ -53,14 +53,27 @@ export const READER_VOICES: Record<ReaderId, { name: string; example: string }> 
   caster: { name: '흥분한 해설위원', example: '올라갔어요, 눈썹 끝이 올라갔습니다! 첫날부터 대장 자리를 차지합니다!' },
 }
 
+/** 장면 그림에 실제로 그려진 것 */
+const SCENE_WORDS: Record<SceneId, string> = {
+  leader: '나뭇잎 왕관을 쓰고 바위 위에서 팔을 뻗음',
+  snacker: '바위 뒤에서 통조림을 안고 있음',
+  fire: '연기도 안 나는 장작에 나뭇가지를 비빔',
+  rescue: '양손에 깃발을 들고, 머리 위로 갈매기가 날아감',
+}
+
 export type PromptInput = {
   readerId: ReaderId
+  /** 장면을 보여주는 차례. AI가 앞의 것을 자주 골라서 부를 때마다 섞는다 */
+  sceneOrder?: readonly SceneId[]
   /** 같은 방에서 이미 나온 것 */
   used: { nicknames: string[]; roles: string[]; scenes: SceneId[] }
 }
 
-/** 본인 이름과 방 번호는 받지 않는다. Google로 보내지 않기 위해서다. */
-export function buildPrompt({ readerId, used }: PromptInput) {
+/**
+ * 본인 이름과 방 번호는 받지 않는다. Google로 보내지 않기 위해서다.
+ * 역할과 자막의 예시는 PRD 부록에서 무인도가 아닌 상황의 것만 쓴다. 무인도 것을 보여주면 AI가 그대로 베낀다.
+ */
+export function buildPrompt({ readerId, sceneOrder = SCENE_VALUES, used }: PromptInput) {
   const reader = READER_VOICES[readerId]
   const list = (items: string[]) => (items.length ? items.join(', ') : '없음')
 
@@ -70,15 +83,15 @@ export function buildPrompt({ readerId, used }: PromptInput) {
 1. 얼굴을 확인한다. 앞을 보는 얼굴이 하나면 face는 one, 얼굴이 없거나 잘 안 보이면 none, 둘 이상이면 many다. none이나 many면 글 칸은 모두 빈 문자열로 두고 나머지는 아무 값이나 고른다.
 2. 눈썹, 눈, 입, 턱, 머리 모양, 안경 가운데 사진에서 실제로 눈에 띄는 특징 하나를 basis에 적는다. 좋고 나쁨을 따지지 않고 보이는 그대로 적는다. 예: 눈썹 끝이 올라감, 눈썹이 곧음, 눈꼬리가 내려감, 눈이 동그람, 눈매가 긺, 입꼬리가 올라감, 입매가 야무짐, 턱선이 또렷함
 3. 장면 하나를 scene에 고른다. 아직 안 나온 장면이 있으면 그중에서 고른다.
-   - leader: 나뭇잎 왕관을 쓰고 바위 위에서 팔을 뻗음
-   - snacker: 바위 뒤에서 통조림을 안고 있음
-   - fire: 연기도 안 나는 장작에 나뭇가지를 비빔
-   - rescue: 양손에 깃발을 들고, 머리 위로 갈매기가 날아감
-4. 특징과 장면에 어울리는 역할을 새로 지어 role에 적는다. 반드시 "상"으로 끝낸다. 예시를 그대로 베끼지 않는다. 예: 첫날부터 대장 행세할 상, 불 피우다 하루 다 보낼 상, 비상식량을 몰래 먹을 상, 종일 구조 신호만 보낼 상
-5. 역할에 어울리는 캐릭터 이름을 nickname에 2~10자로 짓는다. 예: 섬마을 고집왕
+${sceneOrder.map((scene) => `   - ${scene}: ${SCENE_WORDS[scene]}`).join('\n')}
+4. 그 장면에서 이 사람만 할 엉뚱한 행동 하나를 떠올려 role에 적는다. 띄어쓰기까지 20자를 넘기지 않게 짧게 적고, 반드시 "상"으로 끝낸다. 3번의 장면 설명을 그대로 옮기지 않는다.
+   다른 상황의 예시: 작전만 짜다 해 질 상, 좀비와 대화해 볼 상, 말투 때문에 바로 들킬 상, 계산대를 꼭 지킬 상
+   너무 흔해서 쓰지 않는 역할: 대장 행세나 대장 노릇, 식량을 몰래 먹기, 불만 피우다 하루 보내기, 구조 신호만 보내기
+5. 역할에 어울리는 캐릭터 이름을 nickname에 2~10자로 짓는다. 그 역할의 행동이나 소품에서 따오고, "대장"이나 "도둑"은 쓰지 않는다.
 6. 관상가의 말투로 대사를 quote에 적는다. 2번의 특징으로 시작해서, 그 역할이 무인도에서 할 행동으로 웃긴다. 두세 문장, 70자 이내다.
    말투 예시: ${reader.example}
-7. 장면을 본 친구가 달 법한 짤 자막을 caption에 20자 이내로 적는다. 예: 길은 모르는데 앞장은 선다, 불 붙이기 8시간째, 식량이 왜 줄었을까요? (먹은 사람), 여기요!!! (갈매기였음)
+   예시에서는 말끝과 분위기만 따른다. 예시에 나온 행동은 쓰지 않는다.
+7. 장면을 본 친구가 달 법한 짤 자막을 caption에 20자 이내로 새로 적는다. 다른 상황의 예시: 작전은 26개, 실행은 0개, 의리는 도착해서 찾겠습니다, 별이 쏟아지는 숙소 (천장 없음)
 8. 사진과 가장 비슷한 생김새를 look에 고른다. 머리 모양, 머리 색, 안경은 사진과 맞아야 한다.
    - hair: short 짧은 머리, bob 단발, long 긴 머리, tied 묶은 머리, curly 곱슬, hat 모자
    - hairColor: black 검정, brown 갈색, light 밝은색
@@ -90,6 +103,7 @@ export function buildPrompt({ readerId, used }: PromptInput) {
 [꼭 지킬 것]
 - 웃음은 생김새가 아니라 역할이 할 행동에서 만든다.
 - 외모에 점수나 순위를 매기거나, 놀리거나, 과장하지 않는다. 독설을 하는 관상가도 같다.
+- 생김새는 보이는 그대로만 말한다. "머리가 무엇 같다", "눈이 무엇처럼 생겼다"처럼 음식, 동물, 물건에 빗대지 않는다. 캐릭터 이름도 같다.
 - 체형, 피부, 나이, 성별, 인종, 건강을 말하지 않는다.
 - 실제 유명인에 빗대지 않는다. 촌스럽다거나 졌다고 놀리지 않는다.
 - 둥근 턱선을 먹는 역할의 근거로 쓰지 않는다.
