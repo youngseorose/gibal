@@ -47,9 +47,14 @@ function freeScene({ scenes, roles }: ReadInput['used']): SceneId {
   return SCENE_VALUES.reduce((best, scene) => (count(scene) < count(best) ? scene : best))
 }
 
-/** 장면을 고르게 섞은 차례 */
-function shuffledScenes(): SceneId[] {
-  const scenes = [...SCENE_VALUES]
+/**
+ * AI에게 보여줄 장면. 방에서 가장 덜 나온 것만 남긴다. 안 나온 것부터 고르라고 부탁만 하면 잘 지키지 않는다.
+ * AI가 앞의 것을 자주 골라서 차례도 섞는다.
+ */
+function scenesToOffer(used: SceneId[]): SceneId[] {
+  const count = (scene: SceneId) => used.filter((s) => s === scene).length
+  const least = Math.min(...SCENE_VALUES.map(count))
+  const scenes = SCENE_VALUES.filter((scene) => count(scene) === least)
   for (let i = scenes.length - 1; i > 0; i--) {
     const j = randomInt(i + 1)
     ;[scenes[i], scenes[j]] = [scenes[j], scenes[i]]
@@ -89,7 +94,7 @@ export function createReader(overrides: Partial<Deps> = {}): ReadFace {
 
     let answer: unknown
     try {
-      answer = JSON.parse((await askWithRetry(buildPrompt({ readerId, sceneOrder: shuffledScenes(), used }), photo)) ?? '')
+      answer = JSON.parse((await askWithRetry(buildPrompt({ readerId, scenes: scenesToOffer(used.scenes), used }), photo)) ?? '')
     } catch (error) {
       return instead(errorKind(error))
     }

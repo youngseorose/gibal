@@ -63,17 +63,17 @@ const SCENE_WORDS: Record<SceneId, string> = {
 
 export type PromptInput = {
   readerId: ReaderId
-  /** 장면을 보여주는 차례. AI가 앞의 것을 자주 골라서 부를 때마다 섞는다 */
-  sceneOrder?: readonly SceneId[]
+  /** 고를 수 있는 장면. 적힌 차례대로 보여준다 */
+  scenes?: readonly SceneId[]
   /** 같은 방에서 이미 나온 것 */
-  used: { nicknames: string[]; roles: string[]; scenes: SceneId[] }
+  used: { nicknames: string[]; roles: string[] }
 }
 
 /**
  * 본인 이름과 방 번호는 받지 않는다. Google로 보내지 않기 위해서다.
  * 역할과 자막의 예시는 PRD 부록에서 무인도가 아닌 상황의 것만 쓴다. 무인도 것을 보여주면 AI가 그대로 베낀다.
  */
-export function buildPrompt({ readerId, sceneOrder = SCENE_VALUES, used }: PromptInput) {
+export function buildPrompt({ readerId, scenes = SCENE_VALUES, used }: PromptInput) {
   const reader = READER_VOICES[readerId]
   const list = (items: string[]) => (items.length ? items.join(', ') : '없음')
 
@@ -82,8 +82,8 @@ export function buildPrompt({ readerId, sceneOrder = SCENE_VALUES, used }: Promp
 [순서]
 1. 얼굴을 확인한다. 앞을 보는 얼굴이 하나면 face는 one, 얼굴이 없거나 잘 안 보이면 none, 둘 이상이면 many다. none이나 many면 글 칸은 모두 빈 문자열로 두고 나머지는 아무 값이나 고른다.
 2. 눈썹, 눈, 입, 턱, 머리 모양, 안경 가운데 사진에서 실제로 눈에 띄는 특징 하나를 basis에 적는다. 좋고 나쁨을 따지지 않고 보이는 그대로 적는다. 예: 눈썹 끝이 올라감, 눈썹이 곧음, 눈꼬리가 내려감, 눈이 동그람, 눈매가 긺, 입꼬리가 올라감, 입매가 야무짐, 턱선이 또렷함
-3. 장면 하나를 scene에 고른다. 아직 안 나온 장면이 있으면 그중에서 고른다.
-${sceneOrder.map((scene) => `   - ${scene}: ${SCENE_WORDS[scene]}`).join('\n')}
+3. 아래 목록에서 장면 하나를 scene에 고른다. 목록에 없는 장면은 쓰지 않는다.
+${scenes.map((scene) => `   - ${scene}: ${SCENE_WORDS[scene]}`).join('\n')}
 4. 그 장면에서 이 사람만 할 엉뚱한 행동 하나를 떠올려 role에 적는다. 띄어쓰기까지 20자를 넘기지 않게 짧게 적고, 반드시 "상"으로 끝낸다. 3번의 장면 설명을 그대로 옮기지 않는다.
    다른 상황의 예시: 작전만 짜다 해 질 상, 좀비와 대화해 볼 상, 말투 때문에 바로 들킬 상, 계산대를 꼭 지킬 상
    너무 흔해서 쓰지 않는 역할: 대장 행세나 대장 노릇, 식량을 몰래 먹기, 불만 피우다 하루 보내기, 구조 신호만 보내기
@@ -111,6 +111,5 @@ ${sceneOrder.map((scene) => `   - ${scene}: ${SCENE_WORDS[scene]}`).join('\n')}
 
 [이 방에서 이미 나온 것. 같거나 비슷하게 짓지 않는다]
 - 캐릭터 이름: ${list(used.nicknames)}
-- 역할: ${list(used.roles)}
-- 장면: ${list(used.scenes)}`
+- 역할: ${list(used.roles)}`
 }

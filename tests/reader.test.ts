@@ -79,6 +79,17 @@ test('AI가 실패하면 준비된 결과를 주고, 한도에 걸리거나 붐�
   assert.deepEqual(await run([new ApiError({ status: 400, message: 'API key not valid' })]), { fallback: true, calls: 1, waited: 0 })
 })
 
+test('AI에게는 방에서 가장 덜 나온 장면만 보여준다', async () => {
+  const offered = async (scenes: ReadInput['used']['scenes']) => {
+    let prompt = ''
+    await setup(async (sent) => ((prompt = sent.prompt), JSON.stringify(good))).result({ scenes })
+    return SCENE_VALUES.filter((scene) => prompt.includes(`- ${scene}: `))
+  }
+  assert.deepEqual(await offered([]), [...SCENE_VALUES])
+  assert.deepEqual(await offered(['leader', 'fire']), ['snacker', 'rescue'])
+  assert.deepEqual(await offered(['leader', 'snacker', 'fire', 'rescue', 'rescue']), ['leader', 'snacker', 'fire'])
+})
+
 test('준비된 결과는 방에서 덜 나온 장면을 쓴다', async () => {
   const { result } = setup(async () => '')
   assert.equal((await result({ scenes: ['leader', 'snacker', 'rescue'] })).scene, 'fire')
