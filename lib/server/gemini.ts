@@ -1,21 +1,22 @@
 import { ApiError, GoogleGenAI } from '@google/genai'
-import { ANSWER_SCHEMA } from './prompt'
+import type { SituationId } from '@/lib/room-types'
+import { answerSchema } from './prompt'
 
 const MODEL = 'gemini-3.5-flash-lite'
 
-export type AskInput = { prompt: string; photo: Uint8Array; signal: AbortSignal }
+export type AskInput = { prompt: string; situationId: SituationId; photo: Uint8Array; signal: AbortSignal }
 /** 사진과 지시문을 보내고 답의 글을 그대로 받는다. */
 export type Ask = (input: AskInput) => Promise<string | undefined>
 
 /** 키는 서버에서만 읽는다. */
-export const askGemini: Ask = async ({ prompt, photo, signal }) => {
+export const askGemini: Ask = async ({ prompt, situationId, photo, signal }) => {
   const apiKey = process.env.GEMINI_API_KEY?.trim()
   // 이름이 기록에 남는다. 배포한 곳에서 무엇을 고칠지 바로 알 수 있게 나눠 적는다
   if (!apiKey) throw Object.assign(new Error(), { name: apiKey === undefined ? 'GEMINI_API_KEY 없음' : 'GEMINI_API_KEY가 빈 값' })
   const response = await new GoogleGenAI({ apiKey }).models.generateContent({
     model: MODEL,
     contents: [{ inlineData: { mimeType: 'image/jpeg', data: Buffer.from(photo).toString('base64') } }, { text: prompt }],
-    config: { responseMimeType: 'application/json', responseJsonSchema: ANSWER_SCHEMA, abortSignal: signal },
+    config: { responseMimeType: 'application/json', responseJsonSchema: answerSchema(situationId), abortSignal: signal },
   })
   return response.text
 }

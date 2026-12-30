@@ -2,20 +2,23 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { test } from 'node:test'
 import { ApiError } from '@google/genai'
-import { DEFAULT_LOOK, MAX_PEOPLE, READER_IDS, SCENE_VALUES } from '@/lib/room-types'
+import { DEFAULT_LOOK, MAX_PEOPLE, READER_IDS, SCENE_VALUES, SITUATION_IDS, SITUATION_SCENES, type SceneId, type SituationId } from '@/lib/room-types'
 import { FALLBACK_ROLES, fallbackResult, leastUsedScene } from '@/lib/server/fallback'
 import type { Ask } from '@/lib/server/gemini'
+import { answerSchema, buildPrompt } from '@/lib/server/prompt'
 import { createReader, type ReadInput } from '@/lib/server/reader-ai'
 import { createRoomService } from '@/lib/server/room-service'
 import { memoryStore } from '@/lib/server/room-store'
 import { hasBannedWords } from '@/lib/server/word-filter'
+
+const ISLAND: readonly SceneId[] = SITUATION_SCENES.island
 
 const good = {
   face: 'one', basis: '눈썹이 곧음', scene: 'fire', role: '마른 장작만 세고 있을 상', nickname: '장작 감별사',
   quote: '눈썹이 곧구나. 사흘 동안 장작만 고르다 해가 질 상이다.', caption: '이 장작은 느낌이 없어',
   look: { hair: 'long', hairColor: 'brown', glasses: true, brow: 'straight', eyes: 'long', mouth: 'tight' },
 }
-const input = (used: Partial<ReadInput['used']> = {}): ReadInput => ({ photo: new Uint8Array([1]), readerId: 'dosa', used: { nicknames: [], roles: [], scenes: [], ...used } })
+const input = (used: Partial<ReadInput['used']> = {}, situationId: SituationId = 'island'): ReadInput => ({ photo: new Uint8Array([1]), readerId: 'dosa', situationId, used: { nicknames: [], roles: [], scenes: [], ...used } })
 
 function setup(ask: Ask) {
   const logs: string[] = []
@@ -44,7 +47,9 @@ test('얼굴이 없거나 여러 명이면 그렇게 알린다', async () => {
 test('목록에 없는 생김새와 장면은 기본값으로 바꾼다', async () => {
   const odd = await setup(says({ scene: 'volcano', look: { hair: 'mohawk', hairColor: 'brown', glasses: 'yes' } })).result({ scenes: ['leader'] })
   assert.deepEqual(odd.look, { ...DEFAULT_LOOK, hairColor: 'brown' })
-  assert.ok(SCENE_VALUES.includes(odd.scene) && odd.scene !== 'leader')
+  assert.ok(ISLAND.includes(odd.scene) && odd.scene !== 'leader')
+  // 다른 상황의 장면을 골라도 지금 상황의 것으로 바꾼다
+  assert.ok(ISLAND.includes((await setup(says({ scene: 'chef' })).result()).scene))
   assert.deepEqual((await setup(says({ look: null })).result()).look, DEFAULT_LOOK)
 })
 
@@ -87,27 +92,41 @@ test('AI에게는 방에서 가장 덜 나온 장면만 보여준다', async () 
     await setup(async (sent) => ((prompt = sent.prompt), JSON.stringify(good))).result({ scenes })
     return SCENE_VALUES.filter((scene) => prompt.includes(`- ${scene}: `))
   }
-  assert.deepEqual(await offered([]), [...SCENE_VALUES])
-  assert.deepEqual(await offered(['leader', 'fire']), SCENE_VALUES.filter((s) => s !== 'leader' && s !== 'fire'))
-  assert.deepEqual(await offered([...SCENE_VALUES, 'rescue']), SCENE_VALUES.filter((s) => s !== 'rescue'))
+  assert.deepEqual(await offered([]), [...ISLAND])
+  assert.deepEqual(await offered(['leader', 'fire']), ISLAND.filter((s) => s !== 'leader' && s !== 'fire'))
+  assert.deepEqual(await offered([...ISLAND, 'rescue']), ISLAND.filter((s) => s !== 'rescue'))
 })
 
 test('준비된 결과는 방에서 덜 나온 장면을 쓴다', async () => {
   const { result } = setup(async () => '')
-  assert.equal((await result({ scenes: SCENE_VALUES.filter((s) => s !== 'fire') })).scene, 'fire')
+  assert.equal((await result({ scenes: ISLAND.filter((s) => s !== 'fire') })).scene, 'fire')
 })
 
-test('장면마다 그림 세 장과 서로 다른 준비된 결과가 있고, 꽉 찬 방에서도 겹치지 않는다', () => {
-  assert.ok(SCENE_VALUES.length >= MAX_PEOPLE)
+test('장면마다 그림 세 장과 준비된 결과가 있고, 꽉 찬 방에서도 한 역할은 두 명까지만 나온다', () => {
+  assert.equal(new Set(SCENE_VALUES).size, SCENE_VALUES.length)
   for (const scene of SCENE_VALUES) {
     for (const layer of ['bg', 'body', 'front']) assert.ok(existsSync(`public/friends/scene-${scene}-${layer}.webp`), `${scene} ${layer}`)
     const { role, caption } = FALLBACK_ROLES[scene]
     assert.ok(role.endsWith('상') && role.length <= 20 && caption.length <= 26, scene)
     for (const readerId of READER_IDS) assert.ok(!hasBannedWords(fallbackResult(readerId, scene).quote) && !hasBannedWords(caption), scene)
   }
-  const roles: string[] = []
-  for (let i = 0; i < MAX_PEOPLE; i++) roles.push(FALLBACK_ROLES[leastUsedScene(roles)].role)
-  assert.equal(new Set(roles).size, MAX_PEOPLE)
+  for (const situationId of SITUATION_IDS) {
+    const roles: string[] = []
+    for (let i = 0; i < MAX_PEOPLE; i++) roles.push(FALLBACK_ROLES[leastUsedScene(situationId, roles)].role)
+    assert.equal(new Set(roles).size, Math.min(MAX_PEOPLE, SITUATION_SCENES[situationId].length), situationId)
+  }
+})
+
+test('지시문과 답의 형식에는 지금 상황의 것만 들어간다', () => {
+  for (const situationId of SITUATION_IDS) {
+    const own: readonly SceneId[] = SITUATION_SCENES[situationId]
+    const prompt = buildPrompt({ readerId: 'dosa', situationId, used: { nicknames: [], roles: [] } })
+    assert.deepEqual(answerSchema(situationId).properties.scene.enum, [...own])
+    assert.deepEqual(SCENE_VALUES.filter((scene) => prompt.includes(`- ${scene}: `)), [...own])
+    const examples = prompt.split('\n').filter((line) => line.includes('다른 상황의 예시')).join()
+    for (const scene of own) assert.ok(!examples.includes(FALLBACK_ROLES[scene].role) && !examples.includes(FALLBACK_ROLES[scene].caption), scene)
+    if (situationId !== 'island') assert.ok(!prompt.includes('무인도'), situationId)
+  }
 })
 
 test('금지 표현은 모두 걸러지고 놀이에 쓸 말은 남는다', () => {

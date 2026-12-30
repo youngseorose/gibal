@@ -11,9 +11,18 @@ export const LOOK_VALUES = {
 
 export type Look = { [K in keyof typeof LOOK_VALUES]: (typeof LOOK_VALUES)[K][number] } & { glasses: boolean }
 
-/** 장면은 방의 최대 인원만큼 있다. 값마다 public/friends 안의 scene-* 그림 세 장과 짝이 맞는다. */
-export const SCENE_VALUES = ['leader', 'snacker', 'fire', 'rescue', 'fishing', 'castle', 'hammock', 'crab', 'treasure', 'raft'] as const
-export type SceneId = (typeof SCENE_VALUES)[number]
+/** 상황마다 고를 수 있는 장면. 값마다 public/friends 안의 scene-* 그림 세 장과 짝이 맞는다. */
+export const SITUATION_SCENES = {
+  island: ['leader', 'snacker', 'fire', 'rescue', 'fishing', 'castle', 'hammock', 'crab', 'treasure', 'raft'],
+  zombie: ['sprint', 'lock', 'backpack', 'strategy', 'teatime'],
+  travel: ['counter', 'booking', 'detective', 'foodie', 'starlight'],
+  joseon: ['satto', 'market', 'slip', 'tavern', 'signal'],
+  diner: ['boss', 'chef', 'bowls', 'gossip', 'cashier'],
+} as const
+export type SituationId = keyof typeof SITUATION_SCENES
+export const SITUATION_IDS = Object.keys(SITUATION_SCENES) as SituationId[]
+export type SceneId = (typeof SITUATION_SCENES)[SituationId][number]
+export const SCENE_VALUES: readonly SceneId[] = SITUATION_IDS.flatMap((id) => [...SITUATION_SCENES[id]])
 
 export const READER_IDS = ['dosa', 'granny', 'mudang', 'eunuch', 'caster'] as const
 export type ReaderId = (typeof READER_IDS)[number]

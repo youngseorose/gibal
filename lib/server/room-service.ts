@@ -4,6 +4,7 @@ import {
   MIN_PEOPLE,
   NAME_MAX,
   READER_IDS,
+  SITUATION_IDS,
   type RoomResponse,
   type RoomView,
   type SeatFailure,
@@ -18,6 +19,7 @@ import {
   onePerPerson,
   seatNumbers,
   settleSeats,
+  situationOf,
   viewBeforeReveal,
   type RevealedSeat,
   type Room,
@@ -25,9 +27,8 @@ import {
 } from './room-rules'
 import { roomStore, type RoomStore } from './room-store'
 import { lockSeat, unlockSeat } from './seat-copy'
+import { SITUATIONS } from './situations'
 
-/** 첫 시험에서는 상황을 무인도 하나로 둔다 (A2) */
-const SITUATION = '우리가 무인도에 떨어진다면?'
 /** 자리를 쓴 뒤 이만큼 기다렸다가 다시 읽어, 동시에 쓴 사람이 덮었는지 본다 */
 const SETTLE_MS = 150
 /**
@@ -88,7 +89,7 @@ export function createRoomService(overrides: Partial<Deps> = {}) {
         headcount,
         hostId: clientId,
         readerId: READER_IDS[randomInt(READER_IDS.length)],
-        situation: SITUATION,
+        situationId: SITUATION_IDS[randomInt(SITUATION_IDS.length)],
         createdAt: now(),
         closing: null,
         revealedAt: null,
@@ -104,7 +105,7 @@ export function createRoomService(overrides: Partial<Deps> = {}) {
     if (!all || now() >= (room.revealedAt ?? 0) + DAY) return { phase: 'missing' }
     if (!all.some((s) => s.clientId === clientId)) return { phase: 'locked' }
     const cards = all.map(({ clientId: _hidden, ...card }) => card)
-    return { phase: 'revealed', readerId: room.readerId, situation: room.situation, cards }
+    return { phase: 'revealed', readerId: room.readerId, situation: SITUATIONS[situationOf(room)].text, cards }
   }
 
   /** 방을 읽고, 때가 된 일(2분 규칙, 공개, 하루 규칙)을 처리한다. */
@@ -213,6 +214,7 @@ export function createRoomService(overrides: Partial<Deps> = {}) {
     const answer = await deps.read({
       photo: input.photo,
       readerId: room.readerId,
+      situationId: situationOf(room),
       used: { nicknames: results.map((r) => r.nickname).filter(Boolean), roles: results.map((r) => r.role), scenes: results.map((r) => r.scene) },
     })
     if (!answer.ok) {

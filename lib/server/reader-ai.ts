@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto'
-import { DEFAULT_LOOK, LOOK_VALUES, SCENE_VALUES, type Look, type ReaderId, type SceneId, type SeatResult } from '@/lib/room-types'
+import { DEFAULT_LOOK, LOOK_VALUES, SITUATION_SCENES, type Look, type ReaderId, type SceneId, type SeatResult, type SituationId } from '@/lib/room-types'
 import { FALLBACK_ROLES, fallbackResult } from './fallback'
 import { askGemini, errorKind, retryDelay, type Ask } from './gemini'
 import { buildPrompt } from './prompt'
@@ -8,6 +8,7 @@ import { hasBannedWords } from './word-filter'
 export type ReadInput = {
   photo: Uint8Array
   readerId: ReaderId
+  situationId: SituationId
   used: { nicknames: string[]; roles: string[]; scenes: SceneId[] }
 }
 export type ReadOutput = { ok: true; result: SeatResult } | { ok: false; reason: 'noFace' | 'manyFaces' }
@@ -42,19 +43,19 @@ function checkLook(value: unknown): Look {
 }
 
 /** 방에서 가장 덜 나온 장면. 준비된 역할이 이미 나온 장면은 되도록 피한다. */
-function freeScene({ scenes, roles }: ReadInput['used']): SceneId {
+function freeScene(all: readonly SceneId[], { scenes, roles }: ReadInput['used']): SceneId {
   const count = (scene: SceneId) => scenes.filter((s) => s === scene).length + roles.filter((r) => r === FALLBACK_ROLES[scene].role).length
-  return SCENE_VALUES.reduce((best, scene) => (count(scene) < count(best) ? scene : best))
+  return all.reduce((best, scene) => (count(scene) < count(best) ? scene : best))
 }
 
 /**
  * AI에게 보여줄 장면. 방에서 가장 덜 나온 것만 남긴다. 안 나온 것부터 고르라고 부탁만 하면 잘 지키지 않는다.
  * AI가 앞의 것을 자주 골라서 차례도 섞는다.
  */
-function scenesToOffer(used: SceneId[]): SceneId[] {
+function scenesToOffer(all: readonly SceneId[], used: SceneId[]): SceneId[] {
   const count = (scene: SceneId) => used.filter((s) => s === scene).length
-  const least = Math.min(...SCENE_VALUES.map(count))
-  const scenes = SCENE_VALUES.filter((scene) => count(scene) === least)
+  const least = Math.min(...all.map(count))
+  const scenes = all.filter((scene) => count(scene) === least)
   for (let i = scenes.length - 1; i > 0; i--) {
     const j = randomInt(i + 1)
     ;[scenes[i], scenes[j]] = [scenes[j], scenes[i]]
@@ -73,9 +74,9 @@ export function createReader(overrides: Partial<Deps> = {}): ReadFace {
   }
 
   /** 1분당 한도에 걸렸거나 Google이 붐빌 때만 기다렸다가 한 번 더 부른다. */
-  async function askWithRetry(prompt: string, photo: Uint8Array) {
+  async function askWithRetry(prompt: string, { photo, situationId }: ReadInput) {
     const deadline = now() + TOTAL_LIMIT
-    const call = () => ask({ prompt, photo, signal: AbortSignal.timeout(Math.max(1, Math.min(CALL_LIMIT, deadline - now()))) })
+    const call = () => ask({ prompt, situationId, photo, signal: AbortSignal.timeout(Math.max(1, Math.min(CALL_LIMIT, deadline - now()))) })
     try {
       return await call()
     } catch (error) {
@@ -86,15 +87,17 @@ export function createReader(overrides: Partial<Deps> = {}): ReadFace {
     }
   }
 
-  return async ({ photo, readerId, used }) => {
+  return async (input) => {
+    const { readerId, situationId, used } = input
+    const all: readonly SceneId[] = SITUATION_SCENES[situationId]
     const instead = (reason: string, look?: Look): ReadOutput => {
       log(reason)
-      return { ok: true, result: fallbackResult(readerId, freeScene(used), look) }
+      return { ok: true, result: fallbackResult(readerId, freeScene(all, used), look) }
     }
 
     let answer: unknown
     try {
-      answer = JSON.parse((await askWithRetry(buildPrompt({ readerId, scenes: scenesToOffer(used.scenes), used }), photo)) ?? '')
+      answer = JSON.parse((await askWithRetry(buildPrompt({ readerId, situationId, scenes: scenesToOffer(all, used.scenes), used }), input)) ?? '')
     } catch (error) {
       return instead(errorKind(error))
     }
@@ -111,7 +114,7 @@ export function createReader(overrides: Partial<Deps> = {}): ReadFace {
     if (!text.role.endsWith('상')) return instead('역할의 끝말', look)
     if (TEXT_KEYS.some((key) => hasBannedWords(text[key]))) return instead('금지 표현', look)
 
-    return { ok: true, result: { ...text, scene: oneOf(SCENE_VALUES, answer.scene) ?? freeScene(used), look, fallback: false } }
+    return { ok: true, result: { ...text, scene: oneOf(all, answer.scene) ?? freeScene(all, used), look, fallback: false } }
   }
 }
 

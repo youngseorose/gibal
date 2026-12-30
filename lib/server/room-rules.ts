@@ -1,4 +1,4 @@
-import type { ReaderId, RevealedCard, RoomView, SeatResult } from '@/lib/room-types'
+import type { ReaderId, RevealedCard, RoomView, SeatResult, SituationId } from '@/lib/room-types'
 import { fallbackResult, leastUsedScene } from './fallback'
 
 export const DAY = 24 * 60 * 60 * 1000
@@ -16,11 +16,14 @@ export type Room = {
   headcount: number
   hostId: string
   readerId: ReaderId
-  situation: string
+  /** 상황이 무인도 하나뿐일 때 만든 방에는 없다 */
+  situationId?: SituationId
   createdAt: number
   closing: { at: number; clientIds: string[] } | null
   revealedAt: number | null
 }
+
+export const situationOf = (room: Room): SituationId => room.situationId ?? 'island'
 
 export type Seat = {
   no: number
@@ -55,7 +58,7 @@ export function settleSeats(room: Room, seats: Seat[], now: number): Seat[] {
   const roles = seats.flatMap((s) => (s.result ? [s.result.role] : []))
   return seats.map((seat) => {
     if (seat.result || now - seat.startedAt < DRAWING_LIMIT) return seat
-    const result = fallbackResult(room.readerId, leastUsedScene(roles))
+    const result = fallbackResult(room.readerId, leastUsedScene(situationOf(room), roles))
     roles.push(result.role)
     return { ...seat, result }
   })
@@ -92,9 +95,9 @@ export function buildReveal(room: Room, seats: Seat[]): RevealedSeat[] {
   return [...seats]
     .sort((a, b) => a.no - b.no)
     .map((seat) => {
-      let result = seat.result ?? fallbackResult(room.readerId, leastUsedScene(roles))
+      let result = seat.result ?? fallbackResult(room.readerId, leastUsedScene(situationOf(room), roles))
       const taken = roles.some((r) => sameText(r) === sameText(result.role)) || (result.nickname && nicknames.has(sameText(result.nickname)))
-      if (taken) result = fallbackResult(room.readerId, leastUsedScene(roles), result.look)
+      if (taken) result = fallbackResult(room.readerId, leastUsedScene(situationOf(room), roles), result.look)
       roles.push(result.role)
       if (result.nickname) nicknames.add(sameText(result.nickname))
       return { ...result, no: seat.no, name: seat.name, clientId: seat.clientId }

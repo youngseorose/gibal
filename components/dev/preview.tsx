@@ -2,8 +2,9 @@
 
 import { useState } from 'react'
 import { DEFAULT_PEOPLE, EMPTY_DRAFT, readers, type ScreenId } from '@/lib/copy'
-import { DEFAULT_LOOK, LOOK_VALUES, SCENE_VALUES, type ReaderId, type RevealedCard, type WaitingSeat } from '@/lib/room-types'
+import { DEFAULT_LOOK, LOOK_VALUES, SCENE_VALUES, SITUATION_IDS, SITUATION_SCENES, type ReaderId, type RevealedCard, type SituationId, type WaitingSeat } from '@/lib/room-types'
 import { fallbackResult } from '@/lib/server/fallback'
+import { SITUATIONS } from '@/lib/server/situations'
 import { CharacterScene } from '../gwansang/character'
 import { ErrorScreen } from '../gwansang/screens/error-screen'
 import { GatheredScreen } from '../gwansang/screens/gathered-screen'
@@ -18,17 +19,17 @@ import { WaitingScreen } from '../gwansang/screens/waiting-screen'
 import { ScreenPicker } from './screen-picker'
 
 const CODE = '4827'
-const SITUATION = '우리가 무인도에 떨어진다면?'
 const NAMES = ['민수', '지영', '현우', '수진', '아주긴이름입니다', '도윤', '서연', '하준', '지우', '예린']
 
 /** 1: 한 명만 있는 방, 4: 보통 방, 10: 꽉 찬 방에 글도 가장 길게, 대신: 준비된 결과 */
 const CASES = ['4명', '1명', '10명', '대신 쓴 결과'] as const
 type Case = (typeof CASES)[number]
 
-function cardsFor(which: Case, readerId: ReaderId): RevealedCard[] {
+function cardsFor(which: Case, readerId: ReaderId, situationId: SituationId): RevealedCard[] {
+  const scenes = SITUATION_SCENES[situationId]
   const count = which === '10명' ? 10 : 4
   return Array.from({ length: count }, (_, i) => {
-    const scene = SCENE_VALUES[i % SCENE_VALUES.length]
+    const scene = scenes[i % scenes.length]
     const base = fallbackResult(readerId, scene)
     if (which === '대신 쓴 결과') return { ...base, no: i + 1, name: NAMES[i] }
     const long = which === '10명'
@@ -62,10 +63,11 @@ function seatsFor(which: Case): WaitingSeat[] {
   return NAMES.slice(0, count).map((name, i) => ({ no: i + 1, name, status: i === 2 ? 'drawing' : 'ready' }))
 }
 
-export function Preview({ query }: { query: { screen?: string; case?: string; reader?: string } }) {
+export function Preview({ query }: { query: { screen?: string; case?: string; reader?: string; situation?: string } }) {
   const [screen, setScreen] = useState((query.screen ?? '1A') as ScreenId)
   const [which, setWhich] = useState((query.case ?? '4명') as Case)
   const [readerId, setReaderId] = useState((query.reader ?? 'dosa') as ReaderId)
+  const [situationId, setSituationId] = useState((query.situation ?? 'island') as SituationId)
   const [isHost, setIsHost] = useState(true)
   const [headcount, setHeadcount] = useState(DEFAULT_PEOPLE)
   const [draft, setDraft] = useState(EMPTY_DRAFT)
@@ -115,9 +117,9 @@ export function Preview({ query }: { query: { screen?: string; case?: string; re
       case '3C':
         return <GatheredScreen partial={which === '1명'} />
       case '4A':
-        return <ReaderIntroScreen reader={reader} situation={SITUATION} onDone={() => setScreen('4B')} />
+        return <ReaderIntroScreen reader={reader} situation={SITUATIONS[situationId].text} onDone={() => setScreen('4B')} />
       case '4B':
-        return <ResultsScreen reader={reader} situation={SITUATION} cards={cardsFor(which, readerId)} onNewRoom={() => setScreen('1A')} />
+        return <ResultsScreen reader={reader} situation={SITUATIONS[situationId].text} cards={cardsFor(which, readerId, situationId)} onNewRoom={() => setScreen('1A')} />
       default:
         return <ErrorScreen id={screen} onAction={(action) => setScreen(action === 'photo' ? '2A' : '1A')} />
     }
@@ -140,12 +142,25 @@ export function Preview({ query }: { query: { screen?: string; case?: string; re
             </button>
           ))}
         </div>
+        <div className="flex border-b border-line p-2">
+          {SITUATION_IDS.map((id) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={situationId === id}
+              onClick={() => setSituationId(id)}
+              className={`min-h-9 flex-1 rounded-full px-1 text-[12px] font-semibold ${situationId === id ? 'bg-foreground text-white' : 'text-faint'}`}
+            >
+              {id}
+            </button>
+          ))}
+        </div>
       </ScreenPicker>
     </div>
   )
 }
 
-/** 머리 6 × 머리 색 3 × 안경 2 × 장면 10 = 360가지를 한눈에 본다 */
+/** 머리 6 × 머리 색 3 × 안경 2 × 장면 30 = 1080가지를 한눈에 본다 */
 function CharacterGrid() {
   return (
     <div className="grid grid-cols-12 gap-1 bg-background p-2">

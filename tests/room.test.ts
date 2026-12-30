@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { SeatResult } from '@/lib/room-types'
-import { DEFAULT_LOOK } from '@/lib/room-types'
+import { DEFAULT_LOOK, SITUATION_IDS, SITUATION_SCENES, type SceneId } from '@/lib/room-types'
 import { fallbackResult, leastUsedScene } from '@/lib/server/fallback'
 import type { ReadFace } from '@/lib/server/reader-ai'
 import { DAY, type Room, type Seat } from '@/lib/server/room-rules'
 import { createRoomService } from '@/lib/server/room-service'
 import { memoryStore, type RoomStore } from '@/lib/server/room-store'
 import { lockSeat } from '@/lib/server/seat-copy'
+import { SITUATIONS } from '@/lib/server/situations'
 
 const id = (name: string) => `client-${name}`.padEnd(20, '-')
 const HOST = id('host')
@@ -15,7 +16,7 @@ const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 const input = (name: string) => ({ name, consents: [true, true, true], photo: new Uint8Array([1]) })
 
 /** 시험에서는 Gemini를 부르지 않고 준비된 결과를 쓴다 */
-const prepared: ReadFace = async ({ readerId, used }) => ({ ok: true, result: fallbackResult(readerId, leastUsedScene(used.roles)) })
+const prepared: ReadFace = async ({ readerId, situationId, used }) => ({ ok: true, result: fallbackResult(readerId, leastUsedScene(situationId, used.roles)) })
 
 function setup(options: { read?: ReadFace; store?: RoomStore; settleMs?: number; staleMs?: number } = {}) {
   const store = options.store ?? memoryStore()
@@ -62,7 +63,27 @@ test('공개 전 응답에는 관상가와 결과가 없다', async () => {
   const code = await make(3)
   await service.takeSeat(code, HOST, input('민수'))
   const text = JSON.stringify([await service.getRoom(code, HOST, { needCopy: true }), await service.getRoom(code, id('x'))])
-  for (const secret of ['비밀대사', '비밀자막', '섬마을', '대장', 'leader', '무인도', (await room(code)).readerId, 'client-']) assert.ok(!text.includes(secret), secret)
+  const { readerId, situationId } = await room(code)
+  for (const secret of ['비밀대사', '비밀자막', '섬마을', '대장', 'leader', 'situation', SITUATIONS[situationId!].text, situationId!, readerId, 'client-']) assert.ok(!text.includes(secret), secret)
+})
+
+test('방마다 상황이 다르고, 모든 카드가 그 상황의 장면을 쓴다', async () => {
+  const { service, store, make, room } = setup()
+  const seen = new Set<string>()
+  for (let i = 0; i < 80; i++) seen.add((await room(await make(2))).situationId!)
+  assert.equal(seen.size, SITUATION_IDS.length)
+  // 상황 값이 없는 예전 방은 무인도로 본다
+  for (const situationId of [...SITUATION_IDS, undefined]) {
+    const code = await make(10)
+    await store.set(`room:${code}`, { ...(await room(code)), situationId }, 1000)
+    for (let i = 0; i < 10; i++) assert.ok((await service.takeSeat(code, i ? id(`p${i}`) : HOST, input(`친구${i}`))).ok)
+    const { view } = await service.getRoom(code, HOST)
+    assert.ok(view.phase === 'revealed')
+    assert.equal(view.situation, SITUATIONS[situationId ?? 'island'].text)
+    const scenes: readonly SceneId[] = SITUATION_SCENES[situationId ?? 'island']
+    assert.ok(view.cards.every((c) => scenes.includes(c.scene)))
+    for (const card of view.cards) assert.ok(view.cards.filter((c) => c.role === card.role).length <= 2, '같은 역할은 두 명까지만')
+  }
 })
 
 test('세 명이 동시에 넣기를 20번 되풀이해도 아무도 빠지지 않는다', async () => {
