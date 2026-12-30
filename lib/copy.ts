@@ -271,3 +271,27 @@ export const errors: Record<
   E8: { line: '신령님 와이파이가 끊겼다.', body: '연결이 끊겼어요. 다시 연결하고 있어요.', button: null, action: null, icon: 'wifi' },
   E9: { line: '사진이 돌처럼 굳었다.', body: '사진을 열지 못했어요. 다른 사진으로 골라 주세요.', button: '사진 다시 고르기', action: 'photo', icon: 'stone' },
 }
+
+export const guestbook = {
+  title: '방명록',
+  home: '처음으로',
+  nicknameLabel: '닉네임',
+  optional: '안 써도 돼요',
+  anonymous: '익명',
+  messageLabel: '남길 말',
+  messagePlaceholder: '다녀간 흔적을 남겨 주세요',
+  notice: '누구나 볼 수 있고 계속 남아요. 남긴 뒤에는 고치거나 지울 수 없으니 개인정보는 쓰지 마세요.',
+  submit: '남기기',
+  done: '글을 남겼어요.',
+  failure: {
+    invalid: '글을 남기지 못했어요. 내용을 다시 확인해 주세요.',
+    tooMany: '글이 너무 많이 올라왔어요. 10분쯤 뒤에 다시 남겨 주세요.',
+    offline: '글을 남겼는지 확인하지 못했어요. 새로고침해서 글이 있는지 봐 주세요.',
+  },
+  listLabel: '남긴 글',
+  empty: '아직 글이 없어요. 첫 글을 남겨 주세요.',
+  loading: '글을 불러오고 있어요.',
+  loadFailed: '글을 불러오지 못했어요.',
+  retry: '다시 불러오기',
+  more: '더 보기',
+}

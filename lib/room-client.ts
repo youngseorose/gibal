@@ -1,4 +1,5 @@
 import { EMPTY_DRAFT, type PhotoDraft } from './copy'
+import type { GuestbookList, GuestbookWriteResponse } from './guestbook'
 import { CLIENT_HEADER, NEED_COPY_HEADER, SEATED_HEADER, type RoomResponse, type SeatResponse } from './room-types'
 
 /** 저장 공간이 막힌 브라우저에서도 창이 열려 있는 동안은 돌아가게 한다 */
@@ -70,6 +71,9 @@ export function fetchRoom(code: string) {
 }
 export const restoreSeat = (code: string, copy: string) => call<{ ok: boolean }>(`/api/rooms/${code}/restore`, post({ copy }), 20_000)
 export const closeRoom = (code: string) => call<{ ok: boolean }>(`/api/rooms/${code}/reveal`, post())
+
+export const fetchGuestbook = (before?: string) => call<GuestbookList>(`/api/guestbook${before ? `?before=${before}` : ''}`)
+export const writeGuestbook = (nickname: string, message: string) => call<GuestbookWriteResponse>('/api/guestbook', post({ nickname, message }))
 
 export function sendPhoto(code: string, draft: PhotoDraft, photo: Blob) {
   const form = new FormData()

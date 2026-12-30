@@ -2,10 +2,10 @@
 
 import { useRef, useState } from 'react'
 import { Minus, Play, Plus } from 'lucide-react'
-import { headcountLine, start } from '@/lib/copy'
+import { guestbook, headcountLine, start } from '@/lib/copy'
 import { MAX_PEOPLE, MIN_PEOPLE } from '@/lib/room-types'
 import { ActionButton } from '../ink-button'
-import { Card, ScreenFrame } from '../frame'
+import { Card, ScreenFrame, TopLink } from '../frame'
 import { Mascot } from '../mascot'
 
 export function StartScreen({
@@ -23,7 +23,7 @@ export function StartScreen({
   onJoin: (code: string) => void
 }) {
   return (
-    <ScreenFrame stars topLabel={start.title} className="short:gap-2 short:pb-3">
+    <ScreenFrame stars topLabel={start.title} topAction={<TopLink href="/guestbook">{guestbook.title}</TopLink>} className="short:gap-2 short:pb-3">
       <section className="grid-sky relative h-56 short:h-[164px] shrink-0 overflow-hidden rounded-2xl">
         <div className="relative z-10 flex h-full w-[52%] flex-col gap-2 py-6 pl-5 short:py-5">
           <h1 className="text-2xl leading-8 font-extrabold">{`“${start.bubble}”`}</h1>
